@@ -63,7 +63,7 @@ export function LandingView({
   }
 
   return (
-    <main className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
+    <main className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-x-hidden overflow-y-auto px-4 py-10 sm:px-6">
       <GothicBackdrop />
 
       <div className="pointer-events-none relative z-20 flex w-full max-w-2xl flex-col items-center text-center">

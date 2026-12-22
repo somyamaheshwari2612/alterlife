@@ -22,6 +22,7 @@ export function GothicSelect({
   allowCustom = false,
 }: GothicSelectProps) {
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const [isCustomMode, setIsCustomMode] = useState(
     allowCustom && !options.includes(value),
   );
@@ -29,6 +30,16 @@ export function GothicSelect({
     allowCustom && !options.includes(value) ? value : '',
   );
   const containerRef = useRef<HTMLDivElement>(null);
+
+  function toggleMenu() {
+    if (!open && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      setOpenUpward(spaceBelow < 230 && spaceAbove > spaceBelow);
+    }
+    setOpen((prev) => !prev);
+  }
 
   useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
@@ -53,7 +64,7 @@ export function GothicSelect({
   }, []);
 
   const displayLabel = isCustomMode ? customDraft || 'Custom...' : value;
-  const fullOptions = allowCustom ? [...options, CUSTOM_OPTION] : [...options];
+  const fullOptions = allowCustom ? [CUSTOM_OPTION, ...options] : [...options];
 
   return (
     <div ref={containerRef} className="relative inline-flex items-center gap-1.5 text-left">
@@ -63,7 +74,7 @@ export function GothicSelect({
         aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={toggleMenu}
         className={`flex min-w-[128px] cursor-pointer items-center justify-between gap-2 border px-2.5 py-1.5 font-body text-[13px] font-medium transition disabled:opacity-50 ${
           open
             ? 'border-gold bg-plum text-gold-bright shadow-[0_0_14px_rgba(212,175,90,0.2)]'
@@ -113,7 +124,9 @@ export function GothicSelect({
         <ul
           role="listbox"
           aria-label={label}
-          className="absolute left-0 top-full z-50 mt-1 max-h-52 w-full min-w-[160px] overflow-y-auto border border-line bg-abyss py-1 shadow-[0_12px_32px_rgba(0,0,0,0.85)]"
+          className={`absolute left-0 z-50 max-h-48 w-full min-w-[164px] overflow-y-auto border border-line bg-abyss py-1 shadow-[0_12px_32px_rgba(0,0,0,0.85)] ${
+            openUpward ? 'bottom-full mb-1' : 'top-full mt-1'
+          }`}
         >
           {fullOptions.map((option) => {
             const isCustomOption = option === CUSTOM_OPTION;
@@ -140,7 +153,7 @@ export function GothicSelect({
                     selected
                       ? 'bg-plum-soft text-gold-bright'
                       : isCustomOption
-                        ? 'border-t border-line/40 italic text-gold hover:bg-plum hover:text-gold-bright'
+                        ? 'border-b border-line/40 italic text-gold hover:bg-plum hover:text-gold-bright'
                         : 'text-[#D6CBB8] hover:bg-plum hover:text-[#E6DCC8]'
                   }`}
                 >
