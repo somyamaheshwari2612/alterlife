@@ -35,9 +35,9 @@ export function EndingView({
   );
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center px-4 py-8 sm:px-6">
+    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col justify-center px-4 py-6 sm:px-6 lg:px-8">
       <section
-        className={`space-y-6 border-2 bg-abyss p-6 pixel-border-gold ${
+        className={`space-y-5 border-2 bg-abyss p-4 pixel-border-gold sm:space-y-6 sm:p-6 ${
           TONE_CLASSES[summary.ending.tone].split(' ')[0]
         }`}
       >
@@ -241,18 +241,18 @@ export function EndingView({
           )}
         </div>
 
-        <div className="flex flex-wrap gap-3 border-t border-line pt-4">
+        <div className="flex flex-col gap-2.5 border-t border-line pt-4 sm:flex-row sm:flex-wrap sm:gap-3">
           <button
             type="button"
             onClick={onReplay}
-            className="cursor-pointer border-2 border-gold bg-gold px-4 py-2 font-pixel text-[10px] uppercase text-void hover:bg-gold-bright"
+            className="min-h-[44px] w-full cursor-pointer border-2 border-gold bg-gold px-4 py-2 font-pixel text-[10px] uppercase text-void hover:bg-gold-bright sm:w-auto"
           >
             Replay with a different strategy
           </button>
           <button
             type="button"
             onClick={onNewRun}
-            className="cursor-pointer border-2 border-line bg-plum px-4 py-2 font-pixel text-[10px] uppercase text-silver hover:border-silver"
+            className="min-h-[44px] w-full cursor-pointer border-2 border-line bg-plum px-4 py-2 font-pixel text-[10px] uppercase text-silver hover:border-silver sm:w-auto"
           >
             Back to start
           </button>

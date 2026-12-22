@@ -307,6 +307,159 @@ export function applyAction(state: GameState, actionId: string): GameState {
   };
 }
 
+export function applyWildcardAction(
+  state: GameState,
+  customLabel: string,
+  outcome: {
+    timeDelta: number;
+    energyDelta: number;
+    stabilityDelta: number;
+    progressDelta: number;
+    outcomeText: string;
+  },
+): GameState {
+  if (state.status !== 'playing') {
+    return state;
+  }
+
+  const event = getCurrentEvent(state);
+  const diff = state.setup.difficulty;
+  const appliedDelta: Resources = {
+    time: scaleNegativeDelta(outcome.timeDelta, diff),
+    energy: scaleNegativeDelta(outcome.energyDelta, diff),
+    stability: scaleNegativeDelta(outcome.stabilityDelta, diff),
+  };
+
+  let nextTime = clampResource(state.resources.time + appliedDelta.time);
+  let nextEnergy = clampResource(state.resources.energy + appliedDelta.energy);
+  let nextStability = clampResource(
+    state.resources.stability + appliedDelta.stability,
+  );
+  let nextProgress = Math.max(0, state.progress + outcome.progressDelta);
+
+  const isFinalTurn = state.turn >= TOTAL_TURNS;
+  const nextTurn = isFinalTurn ? TOTAL_TURNS : state.turn + 1;
+
+  const triggeredEchoes: TriggeredEcho[] = [];
+  const stillPending: QueuedEcho[] = [];
+  for (const echo of state.pendingEchoes) {
+    if (isFinalTurn || echo.targetTurn <= nextTurn) {
+      const echoDelta: Resources = {
+        time: echo.delta.time ?? 0,
+        energy: echo.delta.energy ?? 0,
+        stability: echo.delta.stability ?? 0,
+      };
+      nextTime = clampResource(nextTime + echoDelta.time);
+      nextEnergy = clampResource(nextEnergy + echoDelta.energy);
+      nextStability = clampResource(nextStability + echoDelta.stability);
+      nextProgress = Math.max(0, nextProgress + echo.progressDelta);
+      triggeredEchoes.push({
+        id: echo.id,
+        sourceTurn: echo.sourceTurn,
+        sourceActionLabel: echo.sourceActionLabel,
+        triggeredTurn: isFinalTurn ? TOTAL_TURNS : nextTurn,
+        label: echo.label,
+        message: echo.message,
+        appliedDelta: echoDelta,
+        progressDelta: echo.progressDelta,
+      });
+    } else {
+      stillPending.push(echo);
+    }
+  }
+
+  const criticalWarnings: string[] = [];
+  if (nextTime === 0) {
+    criticalWarnings.push('TIME depleted: rushing costs stability (-4).');
+    nextStability = clampResource(nextStability - 4);
+  }
+  if (nextEnergy === 0) {
+    criticalWarnings.push('ENERGY depleted: fatigue hits stability (-4).');
+    nextStability = clampResource(nextStability - 4);
+  }
+  if (nextStability === 0) {
+    criticalWarnings.push('STABILITY depleted: pressure drains energy (-4).');
+    nextEnergy = clampResource(nextEnergy - 4);
+  }
+
+  const nextResources: Resources = {
+    time: nextTime,
+    energy: nextEnergy,
+    stability: nextStability,
+  };
+
+  const nextTags: Record<BehaviourTag, number> = {
+    ...state.tags,
+    risk: (state.tags.risk ?? 0) + 1,
+  };
+
+  const resourceAvg =
+    (nextResources.time + nextResources.energy + nextResources.stability) / 3;
+  const nextEmotionScore = clampResource(
+    state.emotionScore * 0.62 +
+      resourceAvg * 0.38 +
+      appliedDelta.stability * 0.25 +
+      (criticalWarnings.length > 0 ? -6 : 1),
+  );
+
+  const midpointSnapshot: EmotionalSnapshot | null =
+    state.turn === 5
+      ? {
+          turn: 5,
+          score: nextEmotionScore,
+          label: scoreToEmotionLabel(nextEmotionScore),
+        }
+      : state.midpointSnapshot;
+
+  const endingSnapshot: EmotionalSnapshot | null = isFinalTurn
+    ? {
+        turn: TOTAL_TURNS,
+        score: nextEmotionScore,
+        label: scoreToEmotionLabel(nextEmotionScore),
+      }
+    : null;
+
+  const label = `Wildcard: ${customLabel.trim().slice(0, 48)}`;
+  return {
+    ...state,
+    status: isFinalTurn ? 'ended' : 'playing',
+    turn: nextTurn,
+    resources: nextResources,
+    progress: nextProgress,
+    tags: nextTags,
+    pendingEchoes: stillPending,
+    triggeredEchoes: [...state.triggeredEchoes, ...triggeredEchoes],
+    emotionScore: nextEmotionScore,
+    midpointSnapshot,
+    endingSnapshot,
+    history: [
+      ...state.history,
+      {
+        turn: state.turn,
+        eventTitle: event.title,
+        actionId: `wildcard-t${state.turn}`,
+        actionLabel: label,
+        appliedDelta,
+        progressDelta: outcome.progressDelta,
+        resourcesAfter: nextResources,
+        progressAfter: nextProgress,
+        emotionScoreAfter: nextEmotionScore,
+      },
+    ],
+    lastFeedback: {
+      turn: state.turn,
+      actionLabel: label,
+      outcomeText: outcome.outcomeText,
+      appliedDelta,
+      progressDelta: outcome.progressDelta,
+      criticalWarnings,
+      queuedEcho: null,
+      triggeredEchoes,
+    },
+    criticalTurns: state.criticalTurns + (criticalWarnings.length > 0 ? 1 : 0),
+  };
+}
+
 function selectEndingArchetype(
   state: GameState,
   progressPercent: number,

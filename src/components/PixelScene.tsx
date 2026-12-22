@@ -15,97 +15,159 @@ interface TimeOfDayConfig {
   label: string;
   skyGradient: string;
   isNight: boolean;
+  isBrightDay: boolean;
   starOpacity: number;
   celestialType: 'sun' | 'moon';
   celestialClass: string;
   celestialTop: string;
-  celestialRight: string;
+  celestialLeft: string;
   cloudColor: string;
   buildingTint: string;
   windowGlow: string;
+  streetlampOn: boolean;
+  ambientOverlay: string;
 }
 
 function getTimeOfDay(turn: number): TimeOfDayConfig {
-  if (turn <= 2) {
-    return {
-      label: 'DAWN',
-      skyGradient:
-        'linear-gradient(180deg, #160e2c 0%, #2d1b4d 48%, #6d354f 78%, #b86a3a 100%)',
-      isNight: false,
-      starOpacity: 0.35,
-      celestialType: 'sun',
-      celestialClass: 'bg-gold shadow-[0_0_28px_rgba(245,185,66,0.55)]',
-      celestialTop: '42%',
-      celestialRight: '18%',
-      cloudColor: 'rgba(235, 178, 130, 0.3)',
-      buildingTint: '#170f28',
-      windowGlow: 'rgba(255, 217, 125, 0.75)',
-    };
+  switch (turn) {
+    case 1:
+      return {
+        label: 'DAWN',
+        skyGradient:
+          'linear-gradient(180deg, #161110 0%, #3d211b 42%, #8c4427 74%, #d49648 100%)',
+        isNight: false,
+        isBrightDay: false,
+        starOpacity: 0.35,
+        celestialType: 'sun',
+        celestialClass: 'bg-gold-bright shadow-[0_0_32px_rgba(232,202,122,0.8)]',
+        celestialTop: '54%',
+        celestialLeft: '14%',
+        cloudColor: 'rgba(244, 198, 134, 0.42)',
+        buildingTint: '#1a1110',
+        windowGlow: 'rgba(232, 202, 122, 0.8)',
+        streetlampOn: true,
+        ambientOverlay: 'rgba(212, 140, 72, 0.08)',
+      };
+    case 2:
+      return {
+        label: 'MORNING',
+        skyGradient:
+          'linear-gradient(180deg, #4b5d69 0%, #7d8b8c 48%, #c7b89c 82%, #e8c78a 100%)',
+        isNight: false,
+        isBrightDay: true,
+        starOpacity: 0,
+        celestialType: 'sun',
+        celestialClass: 'bg-[#fff2c2] shadow-[0_0_38px_rgba(255,232,158,0.85)]',
+        celestialTop: '30%',
+        celestialLeft: '28%',
+        cloudColor: 'rgba(250, 244, 232, 0.62)',
+        buildingTint: '#2b2421',
+        windowGlow: 'rgba(230, 220, 200, 0.35)',
+        streetlampOn: false,
+        ambientOverlay: 'rgba(255, 236, 190, 0.08)',
+      };
+    case 3:
+    case 4:
+      return {
+        label: turn === 3 ? 'MIDDAY' : 'AFTERNOON',
+        skyGradient:
+          turn === 3
+            ? 'linear-gradient(180deg, #5d7480 0%, #94a6a8 46%, #d0ccc0 78%, #e6dcc8 100%)'
+            : 'linear-gradient(180deg, #525f66 0%, #8b8f8b 46%, #cbbca3 80%, #e4bd85 100%)',
+        isNight: false,
+        isBrightDay: true,
+        starOpacity: 0,
+        celestialType: 'sun',
+        celestialClass: 'bg-[#fff5d1] shadow-[0_0_44px_rgba(255,240,180,0.9)]',
+        celestialTop: turn === 3 ? '10%' : '20%',
+        celestialLeft: turn === 3 ? '52%' : '68%',
+        cloudColor: 'rgba(255, 250, 240, 0.72)',
+        buildingTint: turn === 3 ? '#342e2a' : '#2c2320',
+        windowGlow: 'rgba(255, 245, 220, 0.25)',
+        streetlampOn: false,
+        ambientOverlay: 'rgba(255, 248, 220, 0.07)',
+      };
+    case 5:
+    case 6:
+      return {
+        label: turn === 5 ? 'GOLDEN HOUR' : 'SUNSET',
+        skyGradient:
+          turn === 5
+            ? 'linear-gradient(180deg, #2b1a14 0%, #6e2d20 42%, #b8622a 76%, #e8b058 100%)'
+            : 'linear-gradient(180deg, #1b0d0e 0%, #4d161b 45%, #992e22 76%, #cf7a32 100%)',
+        isNight: false,
+        isBrightDay: false,
+        starOpacity: turn === 5 ? 0.15 : 0.45,
+        celestialType: 'sun',
+        celestialClass:
+          turn === 5
+            ? 'bg-gold-bright shadow-[0_0_38px_rgba(232,186,90,0.85)]'
+            : 'bg-crimson-bright shadow-[0_0_36px_rgba(201,60,53,0.85)]',
+        celestialTop: turn === 5 ? '36%' : '52%',
+        celestialLeft: turn === 5 ? '76%' : '82%',
+        cloudColor: 'rgba(240, 148, 108, 0.42)',
+        buildingTint: '#1a0f10',
+        windowGlow: 'rgba(232, 202, 122, 0.85)',
+        streetlampOn: turn === 6,
+        ambientOverlay: 'rgba(201, 70, 53, 0.09)',
+      };
+    case 7:
+    case 8:
+      return {
+        label: turn === 7 ? 'DUSK NIGHT' : 'NIGHT',
+        skyGradient:
+          'linear-gradient(180deg, #060506 0%, #100c0d 48%, #1d1617 82%, #130e10 100%)',
+        isNight: true,
+        isBrightDay: false,
+        starOpacity: 1,
+        celestialType: 'moon',
+        celestialClass: 'bg-silver shadow-[0_0_28px_rgba(230,220,200,0.5)]',
+        celestialTop: turn === 7 ? '22%' : '12%',
+        celestialLeft: turn === 7 ? '74%' : '62%',
+        cloudColor: 'rgba(155, 146, 134, 0.16)',
+        buildingTint: '#0b0809',
+        windowGlow: 'rgba(232, 202, 122, 0.95)',
+        streetlampOn: true,
+        ambientOverlay: 'rgba(9, 7, 8, 0.2)',
+      };
+    case 9:
+      return {
+        label: 'MIDNIGHT',
+        skyGradient:
+          'linear-gradient(180deg, #040304 0%, #0e0709 55%, #240f14 88%, #090708 100%)',
+        isNight: true,
+        isBrightDay: false,
+        starOpacity: 0.95,
+        celestialType: 'moon',
+        celestialClass:
+          'bg-[#e8d5cc] shadow-[0_0_30px_rgba(201,42,53,0.45)]',
+        celestialTop: '24%',
+        celestialLeft: '32%',
+        cloudColor: 'rgba(158, 70, 76, 0.14)',
+        buildingTint: '#070506',
+        windowGlow: 'rgba(212, 175, 90, 0.9)',
+        streetlampOn: true,
+        ambientOverlay: 'rgba(158, 27, 36, 0.08)',
+      };
+    default:
+      return {
+        label: 'FIRST LIGHT',
+        skyGradient:
+          'linear-gradient(180deg, #171211 0%, #3d211b 44%, #8f4528 74%, #e2a854 100%)',
+        isNight: false,
+        isBrightDay: false,
+        starOpacity: 0.35,
+        celestialType: 'sun',
+        celestialClass: 'bg-gold-bright shadow-[0_0_34px_rgba(232,202,122,0.8)]',
+        celestialTop: '48%',
+        celestialLeft: '20%',
+        cloudColor: 'rgba(245, 206, 152, 0.4)',
+        buildingTint: '#171010',
+        windowGlow: 'rgba(232, 202, 122, 0.85)',
+        streetlampOn: true,
+        ambientOverlay: 'rgba(212, 175, 90, 0.08)',
+      };
   }
-  if (turn <= 4) {
-    return {
-      label: 'DAY',
-      skyGradient:
-        'linear-gradient(180deg, #1d2147 0%, #2c3163 45%, #4d4575 78%, #7d5b7c 100%)',
-      isNight: false,
-      starOpacity: 0.08,
-      celestialType: 'sun',
-      celestialClass: 'bg-gold-bright shadow-[0_0_32px_rgba(255,217,125,0.6)]',
-      celestialTop: '14%',
-      celestialRight: '26%',
-      cloudColor: 'rgba(215, 210, 230, 0.28)',
-      buildingTint: '#18112b',
-      windowGlow: 'rgba(215, 210, 230, 0.45)',
-    };
-  }
-  if (turn <= 6) {
-    return {
-      label: 'DUSK',
-      skyGradient:
-        'linear-gradient(180deg, #140c29 0%, #31174a 45%, #75294a 76%, #c76238 100%)',
-      isNight: false,
-      starOpacity: 0.45,
-      celestialType: 'sun',
-      celestialClass: 'bg-crimson-bright shadow-[0_0_30px_rgba(255,107,120,0.55)]',
-      celestialTop: '36%',
-      celestialRight: '12%',
-      cloudColor: 'rgba(255, 138, 118, 0.28)',
-      buildingTint: '#140b24',
-      windowGlow: 'rgba(255, 185, 66, 0.8)',
-    };
-  }
-  if (turn <= 8) {
-    return {
-      label: 'NIGHT',
-      skyGradient:
-        'linear-gradient(180deg, #07040d 0%, #140b28 52%, #24133d 84%, #120c1f 100%)',
-      isNight: true,
-      starOpacity: 1,
-      celestialType: 'moon',
-      celestialClass: 'bg-gold-bright/95 shadow-[0_0_24px_rgba(245,185,66,0.35)]',
-      celestialTop: '14%',
-      celestialRight: '10%',
-      cloudColor: 'rgba(130, 108, 175, 0.18)',
-      buildingTint: '#0e071c',
-      windowGlow: 'rgba(245, 185, 66, 0.9)',
-    };
-  }
-  return {
-    label: turn === 10 ? 'FIRST LIGHT' : 'MIDNIGHT',
-    skyGradient:
-      turn === 10
-        ? 'linear-gradient(180deg, #110a24 0%, #241642 50%, #5c3152 80%, #9b5d40 100%)'
-        : 'linear-gradient(180deg, #090512 0%, #190d31 55%, #2b1644 88%, #120c1f 100%)',
-    isNight: turn !== 10,
-    starOpacity: turn === 10 ? 0.4 : 0.9,
-    celestialType: 'moon',
-    celestialClass: 'bg-silver/90 shadow-[0_0_22px_rgba(215,210,230,0.3)]',
-    celestialTop: turn === 10 ? '30%' : '20%',
-    celestialRight: turn === 10 ? '20%' : '14%',
-    cloudColor: 'rgba(180, 155, 210, 0.22)',
-    buildingTint: '#110820',
-    windowGlow: 'rgba(245, 185, 66, 0.85)',
-  };
 }
 
 function PixelCloud({
@@ -216,7 +278,7 @@ function PixelCharacter({
       >
         {(activeEmoji || activeText) && (
           <div
-            className={`pointer-events-none mb-1 flex max-w-[170px] items-center gap-1 whitespace-nowrap border px-1.5 py-0.5 text-[10px] leading-none shadow-[2px_2px_0_rgba(0,0,0,0.65)] ${
+            className={`pointer-events-none mb-1 flex max-w-[138px] items-center gap-1 whitespace-nowrap border px-1.5 py-0.5 text-[10px] leading-none shadow-[2px_2px_0_rgba(0,0,0,0.65)] sm:max-w-[190px] ${
               isAlert || flickState.active
                 ? 'border-crimson-bright bg-void/95 text-crimson-bright'
                 : 'border-gold/70 bg-void/90 text-silver'
@@ -252,38 +314,38 @@ function PixelCharacter({
             aria-hidden="true"
           >
             {/* Hair / hood */}
-            <rect x="3" y="1" width="6" height="2" fill="#f5b942" />
-            <rect x="2" y="2" width="8" height="3" fill="#2c194a" />
+            <rect x="3" y="1" width="6" height="2" fill="#d4af5a" />
+            <rect x="2" y="2" width="8" height="3" fill="#261c1f" />
             {/* Face */}
-            <rect x="3" y="3" width="6" height="3" fill="#d7d2e6" />
+            <rect x="3" y="3" width="6" height="3" fill="#e6dcc8" />
             {/* Glowing eye / visor */}
             <rect
               x="7"
               y="4"
               width="2"
               height="1"
-              fill={lowEnergy ? '#ff6b78' : '#4ecdc4'}
+              fill={lowEnergy ? '#c92a35' : '#5e7a62'}
             />
             {/* Scarf */}
-            <rect x="2" y="6" width="8" height="1" fill="#d9434f" />
-            <rect x="1" y="7" width="2" height="2" fill="#d9434f" />
+            <rect x="2" y="6" width="8" height="1" fill="#9e1b24" />
+            <rect x="1" y="7" width="2" height="2" fill="#9e1b24" />
             {/* Jacket torso */}
-            <rect x="3" y="7" width="6" height="5" fill="#3d2763" />
-            <rect x="6" y="7" width="2" height="4" fill="#523582" />
+            <rect x="3" y="7" width="6" height="5" fill="#2b211f" />
+            <rect x="6" y="7" width="2" height="4" fill="#3f312c" />
             {/* Tiny lantern / phone glow */}
             <rect
               x="9"
               y="8"
               width="1"
               height="2"
-              fill={lowEnergy ? '#978fae' : '#ffd97d'}
+              fill={lowEnergy ? '#9b9286' : '#e8ca7a'}
             />
             {/* Legs */}
-            <rect x="3" y="12" width="2" height="3" fill="#170f28" />
-            <rect x="7" y="12" width="2" height="3" fill="#170f28" />
+            <rect x="3" y="12" width="2" height="3" fill="#130f10" />
+            <rect x="7" y="12" width="2" height="3" fill="#130f10" />
             {/* Boots */}
-            <rect x="3" y="15" width="3" height="1" fill="#f5b942" />
-            <rect x="7" y="15" width="3" height="1" fill="#f5b942" />
+            <rect x="3" y="15" width="3" height="1" fill="#c29b48" />
+            <rect x="7" y="15" width="3" height="1" fill="#c29b48" />
           </svg>
         </div>
       </div>
@@ -306,11 +368,17 @@ export function PixelScene({
     : false;
 
   return (
-    <div className="relative h-44 w-full overflow-hidden border-2 border-line bg-abyss pixel-grid sm:h-52">
+    <div className="relative h-36 w-full overflow-hidden border-2 border-line bg-abyss pixel-grid sm:h-48 lg:h-52">
       {/* Dynamic day/night sky */}
       <div
         className="absolute inset-0 transition-all duration-700"
         style={{ background: tod.skyGradient }}
+      />
+
+      {/* Ambient tint for dramatic time-of-day shift */}
+      <div
+        className="pointer-events-none absolute inset-0 transition-colors duration-700"
+        style={{ backgroundColor: tod.ambientOverlay }}
       />
 
       {/* Twinkling pixel stars */}
@@ -348,13 +416,13 @@ export function PixelScene({
         />
       </div>
 
-      {/* Sun or Crescent Moon */}
+      {/* Sun or Crescent Moon moving across the sky */}
       <div
-        className={`absolute h-10 w-10 transition-all duration-700 ${tod.celestialClass}`}
-        style={{ top: tod.celestialTop, right: tod.celestialRight }}
+        className={`absolute h-9 w-9 transition-all duration-700 sm:h-11 sm:w-11 ${tod.celestialClass}`}
+        style={{ top: tod.celestialTop, left: tod.celestialLeft }}
       >
         {tod.celestialType === 'moon' && (
-          <div className="absolute right-0 top-0 h-8 w-5 bg-[#120a24]/90" />
+          <div className="absolute right-0 top-0 h-7 w-4 bg-[#0b090a]/95 sm:h-9 sm:w-5" />
         )}
       </div>
 
@@ -382,9 +450,9 @@ export function PixelScene({
             className="pixelated opacity-70"
             aria-hidden="true"
           >
-            <rect x="0" y="0" width="2" height="1" fill="#0b0712" />
-            <rect x="2" y="1" width="3" height="1" fill="#0b0712" />
-            <rect x="5" y="0" width="2" height="1" fill="#0b0712" />
+            <rect x="0" y="0" width="2" height="1" fill="#090708" />
+            <rect x="2" y="1" width="3" height="1" fill="#090708" />
+            <rect x="5" y="0" width="2" height="1" fill="#090708" />
           </svg>
         </div>
       )}
@@ -449,7 +517,7 @@ export function PixelScene({
       </div>
 
       {/* Foreground sidewalk / street */}
-      <div className="absolute bottom-0 left-0 right-0 h-8 border-t-2 border-line bg-[#0d0816]">
+      <div className="absolute bottom-0 left-0 right-0 h-8 border-t-2 border-line bg-[#090708]">
         <div className="absolute left-0 right-0 top-3 flex justify-around opacity-35">
           {Array.from({ length: 10 }, (_, i) => (
             <span key={i} className="h-1 w-6 bg-line" />
@@ -457,21 +525,32 @@ export function PixelScene({
         </div>
       </div>
 
-      {/* Streetlamp */}
-      <div className="pointer-events-none absolute bottom-8 right-[18%] flex flex-col items-center">
+      {/* Streetlamp with glowing light cone at dusk/night */}
+      <div className="pointer-events-none absolute bottom-8 right-[14%] flex flex-col items-center sm:right-[18%]">
         <div
-          className={`h-2 w-4 ${
-            tod.isNight
-              ? 'bg-gold-bright shadow-[0_0_18px_rgba(245,185,66,0.7)]'
-              : 'bg-gold/60'
+          className={`relative h-2 w-4 transition-all duration-500 ${
+            tod.streetlampOn
+              ? 'bg-gold-bright shadow-[0_0_22px_rgba(232,202,122,0.95)]'
+              : 'bg-silver-dim/50'
           }`}
-        />
-        <div className="h-14 w-1 bg-line" />
+        >
+          {tod.streetlampOn && (
+            <div
+              className="absolute left-1/2 top-2 h-14 w-16 -translate-x-1/2"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(232,202,122,0.28) 0%, rgba(232,202,122,0.03) 100%)',
+                clipPath: 'polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%)',
+              }}
+            />
+          )}
+        </div>
+        <div className="h-12 w-1 bg-line sm:h-14" />
       </div>
 
       {/* Focal pixel prop (living storefront / terminal) */}
       <div className="absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center">
-        <div className="h-16 w-28 border-2 border-gold/75 bg-[#1a102b] p-2 shadow-[0_0_24px_rgba(245,185,66,0.22)]">
+        <div className="h-16 w-28 border-2 border-gold/80 bg-[#1c1517] p-2 shadow-[0_0_24px_rgba(212,175,90,0.22)]">
           <div className="flex items-center justify-between">
             <div className="h-2 w-14 bg-gold/90 anim-screen-pulse" />
             <div className="h-1.5 w-1.5 bg-teal anim-twinkle" />
@@ -515,20 +594,26 @@ export function PixelScene({
       <div className="pointer-events-none absolute inset-0 scanlines" />
 
       {/* Corner status chips */}
-      <div className="absolute left-3 top-3 flex items-center gap-2">
-        <span className="border border-line bg-void/85 px-2 py-1 font-pixel text-[9px] uppercase tracking-wider text-gold">
+      <div className="absolute left-2 top-2 flex flex-wrap items-center gap-1.5 sm:left-3 sm:top-3 sm:gap-2">
+        <span className="border border-line bg-void/85 px-1.5 py-0.5 font-pixel text-[8px] uppercase tracking-wider text-gold sm:px-2 sm:py-1 sm:text-[9px]">
           {category}
         </span>
-        <span className="border border-line bg-void/85 px-2 py-1 font-pixel text-[9px] text-silver-dim">
+        <span className="border border-line bg-void/85 px-1.5 py-0.5 font-pixel text-[8px] text-silver-dim sm:px-2 sm:py-1 sm:text-[9px]">
           T{turn}/10
         </span>
-        <span className="border border-line bg-void/85 px-2 py-1 font-pixel text-[9px] text-silver">
+        <span
+          className={`border px-1.5 py-0.5 font-pixel text-[8px] sm:px-2 sm:py-1 sm:text-[9px] ${
+            tod.isBrightDay
+              ? 'border-gold-bright/80 bg-void/85 text-gold-bright'
+              : 'border-line bg-void/85 text-silver'
+          }`}
+        >
           {tod.label}
         </span>
       </div>
 
       {subtitle && (
-        <div className="absolute bottom-2 right-3 bg-void/85 px-2 py-0.5 text-[11px] text-silver-dim">
+        <div className="absolute bottom-2 right-3 hidden bg-void/85 px-2 py-0.5 text-[11px] text-silver-dim sm:block">
           {subtitle}
         </div>
       )}

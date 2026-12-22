@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getCurrentEvent } from '../game/engine';
 import { TOTAL_TURNS, type GameState, type Resources } from '../types/game';
 import { PixelScene } from './PixelScene';
@@ -5,6 +6,8 @@ import { PixelScene } from './PixelScene';
 interface GameViewProps {
   gameState: GameState;
   onChooseAction: (actionId: string) => void;
+  onWildcardMove?: (customAction: string) => void;
+  isWildcardLoading?: boolean;
   onBackToStart: () => void;
 }
 
@@ -147,8 +150,12 @@ function getSceneBubble(gameState: GameState): {
 export function GameView({
   gameState,
   onChooseAction,
+  onWildcardMove,
+  isWildcardLoading = false,
   onBackToStart,
 }: GameViewProps) {
+  const [wildcardOpen, setWildcardOpen] = useState(false);
+  const [wildcardText, setWildcardText] = useState('');
   const event = getCurrentEvent(gameState);
   const bubble = getSceneBubble(gameState);
   const progressPercent = Math.min(
@@ -158,29 +165,51 @@ export function GameView({
     ),
   );
 
+  function submitWildcard(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = wildcardText.trim();
+    if (!cleaned || !onWildcardMove || isWildcardLoading) return;
+    onWildcardMove(cleaned);
+    setWildcardText('');
+    setWildcardOpen(false);
+  }
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
+    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-3.5 px-4 py-4 sm:px-6 lg:px-8">
       {/* Top HUD */}
-      <header className="flex flex-wrap items-center justify-between gap-2 border-2 border-line bg-abyss px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="font-pixel text-sm text-silver">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-2 border-line bg-abyss px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <span className="font-pixel text-xs text-silver sm:text-sm">
             ALTER<span className="text-gold">//</span>LIFE
           </span>
-          <span className="text-xs font-medium text-silver-dim">
+          <span className="hidden text-xs font-medium text-silver-dim sm:inline">
             {gameState.scenario.title}
           </span>
           <span className="border border-line bg-plum px-2 py-0.5 text-[10px] uppercase text-silver-dim">
-            {gameState.setup.difficulty}
+            {gameState.setup.difficulty === 'easy'
+              ? 'Chill'
+              : gameState.setup.difficulty === 'hard'
+                ? 'Chaotic'
+                : 'Balanced'}
+          </span>
+          <span
+            className={`hidden border px-2 py-0.5 text-[9px] uppercase sm:inline ${
+              gameState.isStandardScenario
+                ? 'border-line/60 bg-void text-silver-dim'
+                : 'border-gold/60 bg-gold/10 text-gold-bright'
+            }`}
+          >
+            {gameState.isStandardScenario ? 'Standard scenario' : 'Personalised'}
           </span>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="font-pixel text-xs text-gold">
-            Turn {gameState.turn}/{TOTAL_TURNS}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <span className="font-pixel text-[10px] text-gold sm:text-xs">
+            T{gameState.turn}/{TOTAL_TURNS}
           </span>
           <button
             type="button"
             onClick={onBackToStart}
-            className="cursor-pointer border border-line px-2.5 py-1 text-xs text-silver-dim hover:border-silver hover:text-silver"
+            className="min-h-[32px] cursor-pointer border border-line px-2.5 py-1 text-xs text-silver-dim hover:border-silver hover:text-silver"
           >
             Exit
           </button>
@@ -188,8 +217,8 @@ export function GameView({
       </header>
 
       {/* Resource strip */}
-      <section className="space-y-3 border-2 border-line bg-abyss/90 p-3.5">
-        <div className="grid gap-3 sm:grid-cols-3">
+      <section className="space-y-3 border-2 border-line bg-abyss/90 p-3 sm:p-3.5">
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
           <ResourceBar
             label="TIME"
             value={gameState.resources.time}
@@ -208,7 +237,7 @@ export function GameView({
         </div>
 
         {/* Turn timeline + objective progress */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/80 pt-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/80 pt-2.5">
           <div className="flex items-center gap-1" aria-label="Turn progress">
             {Array.from({ length: TOTAL_TURNS }, (_, idx) => {
               const step = idx + 1;
@@ -217,7 +246,7 @@ export function GameView({
               return (
                 <span
                   key={step}
-                  className={`h-2 w-4 border transition ${
+                  className={`h-2 w-2.5 border transition sm:w-4 ${
                     current
                       ? 'border-gold-bright bg-gold'
                       : done
@@ -347,24 +376,26 @@ export function GameView({
       )}
 
       {/* Event panel */}
-      <section className="border-2 border-line bg-abyss p-5 pixel-border">
-        <p className="mb-1 font-pixel text-[10px] uppercase text-gold">
+      <section className="border-2 border-line bg-abyss p-4 pixel-border sm:p-5">
+        <p className="mb-1 font-pixel text-[9px] uppercase text-gold sm:text-[10px]">
           Event {event.turn} of {TOTAL_TURNS}
         </p>
-        <h2 className="text-xl font-bold text-silver">{event.title}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-silver-dim">
+        <h2 className="text-lg font-bold text-silver sm:text-xl">
+          {event.title}
+        </h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-silver-dim sm:mt-2">
           {event.description}
         </p>
       </section>
 
       {/* Action cards (always exactly 3) */}
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid gap-2.5 sm:grid-cols-3 sm:gap-3">
         {event.actions.map((action, index) => (
           <button
             key={action.id}
             type="button"
             onClick={() => onChooseAction(action.id)}
-            className="group flex cursor-pointer flex-col justify-between border-2 border-line bg-plum p-4 text-left transition hover:border-gold hover:bg-plum-soft active:translate-y-0.5"
+            className="group flex min-h-[84px] cursor-pointer flex-col justify-between border-2 border-line bg-plum p-3.5 text-left transition hover:border-gold hover:bg-plum-soft active:translate-y-0.5 sm:p-4"
           >
             <div>
               <p className="mb-1.5 font-pixel text-[9px] text-silver-dim group-hover:text-gold">
@@ -383,6 +414,54 @@ export function GameView({
           </button>
         ))}
       </section>
+
+      {/* Optional Wildcard custom move */}
+      {onWildcardMove && (
+        <section className="flex flex-col items-center">
+          {!wildcardOpen ? (
+            <button
+              type="button"
+              onClick={() => setWildcardOpen(true)}
+              disabled={isWildcardLoading}
+              className="cursor-pointer text-[11px] tracking-wider text-silver-dim underline decoration-line/60 underline-offset-4 transition hover:text-gold-bright hover:decoration-gold disabled:opacity-50"
+            >
+              Or write your own move (Wildcard)
+            </button>
+          ) : (
+            <form
+              onSubmit={submitWildcard}
+              className="flex w-full flex-col gap-2 border border-line bg-abyss p-3 sm:flex-row sm:items-center"
+            >
+              <input
+                type="text"
+                value={wildcardText}
+                onChange={(e) => setWildcardText(e.target.value)}
+                disabled={isWildcardLoading}
+                maxLength={140}
+                placeholder="Type a custom move for this turn..."
+                className="flex-1 border border-line/70 bg-void px-3 py-2 text-xs text-silver placeholder:text-silver-dim/60 focus:border-gold focus:outline-none sm:text-sm"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={isWildcardLoading || !wildcardText.trim()}
+                  className="min-h-[38px] flex-1 cursor-pointer border border-gold bg-gold/15 px-3 py-1.5 font-pixel text-[9px] uppercase text-gold-bright transition hover:bg-gold hover:text-void disabled:opacity-50 sm:flex-none"
+                >
+                  {isWildcardLoading ? 'Scoring...' : 'Play move'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWildcardOpen(false)}
+                  disabled={isWildcardLoading}
+                  className="min-h-[38px] cursor-pointer border border-line/70 px-3 py-1.5 text-xs text-silver-dim hover:text-silver"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
     </main>
   );
 }

@@ -11,10 +11,12 @@ Describe a situation, pick how you feel now, how you want to feel, and a difficu
 - **No forced happy ending.** You can hit the objective completely burned out, or miss it while finding stability—the run lets you judge what "winning" looks like.
 
 ## AI Mode
-- **Endpoint:** `POST /api/personalise` (Vercel serverless function, server-side API key only—never exposed to the browser).
-- **Single call at start:** Classifies the input into one of five allowed categories (`business`, `academic`, `financial`, `relationship`, `overwhelm`) and returns validated structured JSON containing only narrative fields (`category`, `scenarioTitle`, `protagonistName`, `introLine`, `emotionShiftLabel`, and 10 turn title/description overrides).
-- **Deterministic fallback:** If the request fails, times out (~4 seconds), returns invalid JSON, or is rate-limited, the game silently falls back to the built-in template for the detected category (defaulting to `overwhelm`). Gameplay never blocks.
-- **Safety:** The AI never returns executable code, resource formulas, action effects, therapy, diagnosis, or high-stakes financial/legal/medical advice.
+- **Personalisation endpoint (`POST /api/personalise`):** Vercel serverless function using server-side `GEMINI_API_KEY` (never exposed to the browser).
+  1. First calls `gemini-decision-2` (`v1beta`) when available to classify the problem into one of five categories (`business`, `academic`, `financial`, `relationship`, `overwhelm`) and score initial pressure/volatility (`0–100`), falling back cleanly to keyword classification.
+  2. Then calls `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) with structured JSON output to personalise `scenarioTitle`, `protagonistName`, `introLine`, `emotionShiftLabel`, and all 10 turn title/description overrides.
+- **Wildcard endpoint (`POST /api/wildcard`):** Optional on any turn ("Write your own move"). `gemini-decision-2` scores the custom move into bounded `{ timeDelta, energyDelta, stabilityDelta, progressDelta, outcomeTone }`, and `gemini-3.5-flash-lite` narrates the immediate outcome in one concise sentence.
+- **Deterministic fallback:** If either API call fails, times out (~4 seconds), returns invalid JSON, or is rate-limited, the game silently falls back to local deterministic logic (`Standard scenario` badge) so gameplay never breaks offline.
+- **Safety:** AI never returns executable code, resource names, formulas, therapy, diagnosis, or high-stakes financial/legal/medical advice.
 
 ## Scoring
 All scoring and ending selection happen deterministically in `src/game/engine.ts`:
@@ -33,11 +35,12 @@ All scoring and ending selection happen deterministically in `src/game/engine.ts
 - **Manual/E2E verification:** Full 10-turn playthroughs across categories and strategies, plus explicit checks for API timeout/invalid-JSON fallback, resource clamping, delayed echo triggers, and ending variety.
 
 ## Free Models Used
-- **Personalisation (Phase 3):** Google Gemini API free tier (`GEMINI_MODEL`, default `gemini-2.5-flash`), configured server-side via environment variables.
-- **Fallback:** Fully deterministic local templates — zero model calls required to play.
+- **Classification & move scoring:** `gemini-decision-2` (`v1beta`, with deterministic fallback if unavailable).
+- **Narrative personalisation & wildcard narration:** `gemini-3.5-flash-lite` (configured via `GEMINI_MODEL` env var).
+- **Fallback:** Fully deterministic local templates and wildcard heuristics — zero model calls required to play.
 
 ## Known Limits
-- **Current build (Phase 2):** Complete 10-turn deterministic loop (`business`: *The Empty Storefront*) with animated day/night pixel scene, emotion/alert speech bubbles, flick easter egg, live resources, queued & triggered delayed echoes, hidden behavioural tag reveal, emotional journey summary, 6 ending archetypes, and replay. `POST /api/personalise` lands in Phase 3; additional category templates and scene variations land in Phase 4.
+- **Current build (Phase 3):** Gothic Obsidian & Molten Gold title screen, animated day/night pixel scene with emotion/alert speech bubbles & flick easter egg, complete 10-turn deterministic loop (`business`), delayed echoes, hidden tag reveal, emotional journey, 6 ending archetypes, `POST /api/personalise`, and optional `POST /api/wildcard`. Additional scenario templates (`academic`, etc.) and `localStorage` run history land in Phase 4.
 - Narrative personalisation covers surface text only; core mechanics, resource deltas, and turn count are fixed per scenario template.
 - No accounts, cloud sync, multiplayer, or database — run history will be stored locally in the browser via `localStorage`.
 - Not therapy, diagnosis, or professional financial/legal/medical advice.
@@ -48,4 +51,4 @@ npm install
 npm run dev
 ```
 
-Copy `.env.example` to `.env` once Phase 3's `POST /api/personalise` endpoint is added.
+Copy `.env.example` to `.env` and add your `GEMINI_API_KEY` (for local API route testing, use `vercel dev`; with plain `npm run dev`, the game automatically runs on the deterministic fallback).

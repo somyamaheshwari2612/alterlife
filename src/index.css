@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-void: #0b0712;
-  --color-abyss: #120c1f;
-  --color-plum: #1b122e;
-  --color-plum-soft: #261940;
-  --color-line: #342552;
-  --color-silver: #d7d2e6;
-  --color-silver-dim: #978fae;
-  --color-gold: #f5b942;
-  --color-gold-bright: #ffd97d;
-  --color-gold-deep: #b87a14;
-  --color-crimson: #d9434f;
-  --color-crimson-bright: #ff6b78;
-  --color-teal: #4ecdc4;
+  --color-void: #090708;
+  --color-abyss: #130f10;
+  --color-plum: #1c1517;
+  --color-plum-soft: #261c1f;
+  --color-line: #8c6a32;
+  --color-silver: #e6dcc8;
+  --color-silver-dim: #9b9286;
+  --color-gold: #d4af5a;
+  --color-gold-bright: #e8ca7a;
+  --color-gold-deep: #c29b48;
+  --color-crimson: #9e1b24;
+  --color-crimson-bright: #c92a35;
+  --color-teal: #5e7a62;
 
   --font-pixel: "Press Start 2P", ui-monospace, monospace;
   --font-body: "Space Grotesk", system-ui, -apple-system, sans-serif;
@@ -28,24 +28,21 @@
 
 body {
   min-height: 100vh;
-  background:
-    radial-gradient(circle at 20% 0%, rgba(74, 38, 128, 0.25), transparent 45%),
-    radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.08), transparent 40%),
-    var(--color-void);
+  background-color: var(--color-void);
 }
 
 .pixel-border {
   box-shadow:
-    0 0 0 2px #0b0712,
-    0 0 0 4px #342552,
-    4px 4px 0 2px rgba(0, 0, 0, 0.55);
+    0 0 0 2px #090708,
+    0 0 0 4px #8c6a32,
+    4px 4px 0 2px rgba(0, 0, 0, 0.65);
 }
 
 .pixel-border-gold {
   box-shadow:
-    0 0 0 2px #0b0712,
-    0 0 0 4px #f5b942,
-    4px 4px 0 2px rgba(0, 0, 0, 0.65);
+    0 0 0 2px #090708,
+    0 0 0 4px #d4af5a,
+    4px 4px 0 2px rgba(0, 0, 0, 0.72);
 }
 
 .pixel-grid {
