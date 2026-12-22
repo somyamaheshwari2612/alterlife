@@ -45,9 +45,9 @@ Server-side in-memory caps enforced in `api/_rateLimit.ts` (sliding 60s window f
 *(Note: in-memory serverless rate limits apply per warm instance; pair with Google AI Studio dashboard quotas for global hard caps.)*
 
 ## Known Limits
-- **Current build (Phase 3):** Gothic Obsidian & Molten Gold title screen, animated day/night pixel scene with emotion/alert speech bubbles & flick easter egg, complete 10-turn deterministic loop (`business`), delayed echoes, hidden tag reveal, emotional journey, 6 ending archetypes, `POST /api/personalise`, and optional `POST /api/wildcard`. Additional scenario templates (`academic`, etc.) and `localStorage` run history land in Phase 4.
+- **Current build (Phase 4 complete):** Full-bleed Gothic Obsidian & Molten Gold UI with `Cinzel Decorative` / `VT323` / `EB Garamond` typography, animated Gothic arched-window day/night scene with category-specific props & flick easter egg, **all 5 playable 10-turn scenarios** (*The Empty Storefront*, *Three Exams, 48 Hours*, *The Thin Margin*, *The Unsaid Thing*, *Too Many Fires*), delayed echoes, hidden tag reveal, emotional journey, 6 ending archetypes, `localStorage` recent-run history, 3-model Gemini pipeline (`gemini-embedding-2`, `gemini-decision-2`, `gemini-3.5-flash-lite`) with rate caps, and optional wildcard moves.
 - Narrative personalisation covers surface text only; core mechanics, resource deltas, and turn count are fixed per scenario template.
-- No accounts, cloud sync, multiplayer, or database — run history will be stored locally in the browser via `localStorage`.
+- No accounts, cloud sync, multiplayer, or database — recent runs are stored locally in the browser via `localStorage`.
 - Not therapy, diagnosis, or professional financial/legal/medical advice.
 
 ## Local Development

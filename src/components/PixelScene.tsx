@@ -334,6 +334,55 @@ export function PixelScene({
       {/* Stone floor / sill */}
       <div className="absolute bottom-0 left-0 right-0 h-5 border-t border-line/70 bg-abyss" />
 
+      {/* Subtle category-specific Gothic prop on the right stone sill */}
+      <div
+        className="pointer-events-none absolute bottom-5 right-[8%] hidden items-end gap-1.5 opacity-75 sm:flex"
+        aria-hidden="true"
+      >
+        {category === 'academic' && (
+          <svg width="26" height="18" viewBox="0 0 13 9" className="pixelated">
+            <rect x="1" y="6" width="11" height="3" fill="#8c6a32" />
+            <rect x="2" y="7" width="9" height="1" fill="#e6dcc8" />
+            <rect x="2" y="3" width="9" height="3" fill="#9e1b24" />
+            <rect x="3" y="4" width="7" height="1" fill="#e6dcc8" />
+            <rect x="3" y="0" width="7" height="3" fill="#5e7a62" />
+          </svg>
+        )}
+        {category === 'financial' && (
+          <svg width="22" height="18" viewBox="0 0 11 9" className="pixelated">
+            <rect x="1" y="6" width="4" height="3" fill="#c29b48" />
+            <rect x="1" y="5" width="4" height="1" fill="#e8ca7a" />
+            <rect x="6" y="3" width="4" height="6" fill="#d4af5a" />
+            <rect x="6" y="2" width="4" height="1" fill="#e8ca7a" />
+          </svg>
+        )}
+        {category === 'relationship' && (
+          <svg width="16" height="22" viewBox="0 0 8 11" className="pixelated">
+            <rect x="3" y="5" width="2" height="6" fill="#5e7a62" />
+            <rect x="1" y="7" width="2" height="1" fill="#5e7a62" />
+            <rect x="2" y="1" width="4" height="4" fill="#9e1b24" />
+            <rect x="3" y="2" width="2" height="2" fill="#c92a35" />
+          </svg>
+        )}
+        {category === 'overwhelm' && (
+          <svg width="20" height="22" viewBox="0 0 10 11" className="pixelated">
+            <rect x="2" y="1" width="6" height="1" fill="#8c6a32" />
+            <rect x="2" y="9" width="6" height="1" fill="#8c6a32" />
+            <rect x="3" y="2" width="4" height="3" fill="#c92a35" />
+            <rect x="4" y="5" width="2" height="2" fill="#d4af5a" />
+            <rect x="3" y="7" width="4" height="2" fill="#e8ca7a" />
+          </svg>
+        )}
+        {category === 'business' && (
+          <svg width="24" height="18" viewBox="0 0 12 9" className="pixelated">
+            <rect x="1" y="1" width="10" height="7" fill="#130f10" stroke="#8c6a32" strokeWidth="1" />
+            <rect x="2" y="2" width="6" height="1" fill="#d4af5a" />
+            <rect x="2" y="4" width="8" height="1" fill="#e6dcc8" opacity="0.7" />
+            <rect x="2" y="6" width="4" height="1" fill="#9e1b24" />
+          </svg>
+        )}
+      </div>
+
       {/* Autonomous pixel character patrolling the stone floor */}
       <PixelCharacter
         lowEnergy={lowEnergy}
@@ -363,13 +412,13 @@ export function PixelScene({
 
       {/* Corner status chips */}
       <div className="absolute left-2 top-2 flex flex-wrap items-center gap-1.5">
-        <span className="border border-line/70 bg-void/90 px-2 py-0.5 font-pixel text-sm uppercase tracking-wider text-gold">
+        <span className="border border-line/70 bg-void/90 px-2 py-0.5 font-pixel text-xs font-medium uppercase tracking-wider text-gold">
           {category}
         </span>
-        <span className="border border-line/70 bg-void/90 px-2 py-0.5 font-pixel text-sm text-silver-dim">
+        <span className="border border-line/70 bg-void/90 px-2 py-0.5 font-pixel text-xs font-medium text-[#B5AA9A]">
           T{turn}/10
         </span>
-        <span className="border border-line/70 bg-void/90 px-2 py-0.5 font-pixel text-sm text-silver">
+        <span className="border border-line/70 bg-void/90 px-2 py-0.5 font-pixel text-xs font-medium text-silver">
           {tod.label}
         </span>
       </div>

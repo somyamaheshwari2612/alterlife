@@ -5,9 +5,15 @@ import { LandingView } from './components/LandingView';
 import {
   applyAction,
   applyWildcardAction,
+  buildRunSummary,
   createInitialGameState,
   getCurrentEvent,
 } from './game/engine';
+import {
+  loadRecentRuns,
+  saveRecentRun,
+  type SavedRunEntry,
+} from './game/history';
 import {
   applyPersonalisationToTemplate,
   requestPersonalisation,
@@ -38,6 +44,32 @@ export default function App() {
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [isPersonalising, setIsPersonalising] = useState(false);
   const [isWildcardLoading, setIsWildcardLoading] = useState(false);
+  const [recentRuns, setRecentRuns] = useState<SavedRunEntry[]>(() =>
+    loadRecentRuns(),
+  );
+
+  function recordCompletedRun(finalState: GameState) {
+    const summary = buildRunSummary(finalState);
+    const updated = saveRecentRun({
+      id: `run-${Date.now()}`,
+      timestamp: new Date().toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+      }),
+      category: finalState.scenario.category,
+      scenarioTitle: finalState.scenario.title,
+      endingTitle: summary.ending.title,
+      progressPercent: summary.progressPercent,
+      alignment: summary.emotionalJourney.alignment,
+      difficulty:
+        finalState.setup.difficulty === 'easy'
+          ? 'Chill'
+          : finalState.setup.difficulty === 'hard'
+            ? 'Chaotic'
+            : 'Balanced',
+    });
+    setRecentRuns(updated);
+  }
 
   async function startNewRun(input: PlayerSetupInput) {
     setIsPersonalising(true);
@@ -75,6 +107,7 @@ export default function App() {
     const next = applyAction(gameState, actionId);
     setGameState(next);
     if (next.status === 'ended') {
+      recordCompletedRun(next);
       setView('ending');
     }
   }
@@ -96,6 +129,7 @@ export default function App() {
     setGameState(next);
     setIsWildcardLoading(false);
     if (next.status === 'ended') {
+      recordCompletedRun(next);
       setView('ending');
     }
   }
@@ -116,11 +150,18 @@ export default function App() {
     return (
       <EndingView
         gameState={gameState}
+        recentRuns={recentRuns}
         onReplay={replayCurrentScenario}
         onNewRun={() => setView('landing')}
       />
     );
   }
 
-  return <LandingView onStart={startNewRun} isLoading={isPersonalising} />;
+  return (
+    <LandingView
+      onStart={startNewRun}
+      isLoading={isPersonalising}
+      recentRuns={recentRuns}
+    />
+  );
 }

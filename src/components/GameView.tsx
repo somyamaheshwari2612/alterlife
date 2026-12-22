@@ -20,7 +20,7 @@ function DeltaPill({ label, value }: { label: string; value: number }) {
   const isPositive = value > 0;
   return (
     <span
-      className={`border px-2 py-0.5 font-pixel text-sm leading-none ${
+      className={`border px-2 py-0.5 font-pixel text-xs font-medium leading-none ${
         isPositive
           ? 'border-teal/60 bg-teal/15 text-teal'
           : 'border-crimson/60 bg-crimson/15 text-crimson-bright'
@@ -55,13 +55,13 @@ function ResourceBar({
 
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between font-pixel text-sm leading-none sm:text-base">
-        <span className={isCritical ? 'text-crimson-bright' : 'text-silver-dim'}>
+      <div className="flex items-center justify-between font-pixel text-xs font-medium leading-none sm:text-[13px]">
+        <span className={isCritical ? 'text-crimson-bright' : 'text-[#B5AA9A]'}>
           {label}
         </span>
         <span className={isCritical ? 'text-crimson-bright' : 'text-silver'}>
           {value}
-          <span className="text-silver-dim/60">/100</span>
+          <span className="text-silver-dim/70">/100</span>
         </span>
       </div>
       <div className="h-2 w-full border border-line/70 bg-void">
@@ -189,13 +189,13 @@ export function GameView({
       {/* Top HUD */}
       <header className="flex flex-wrap items-center justify-between gap-2 border border-line bg-abyss px-3 py-2 sm:px-4">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <span className="font-display text-sm font-bold tracking-[0.08em] text-silver sm:text-base">
+          <span className="font-heading text-sm font-semibold tracking-[0.12em] text-silver sm:text-base">
             ALTER <span className="text-gold">LIFE</span>
           </span>
-          <span className="hidden font-body text-sm italic text-silver-dim sm:inline">
+          <span className="hidden font-body text-sm italic text-[#D6CBB8] sm:inline">
             {gameState.scenario.title}
           </span>
-          <span className="border border-line/70 bg-plum px-2 py-0.5 font-pixel text-xs uppercase tracking-wider text-silver-dim">
+          <span className="border border-line/70 bg-plum px-2 py-0.5 font-pixel text-xs uppercase tracking-wider text-[#B5AA9A]">
             {gameState.setup.difficulty === 'easy'
               ? 'Chill'
               : gameState.setup.difficulty === 'hard'
@@ -205,7 +205,7 @@ export function GameView({
           <span
             className={`hidden border px-2 py-0.5 font-pixel text-xs uppercase tracking-wider sm:inline ${
               gameState.isStandardScenario
-                ? 'border-line/60 bg-void text-silver-dim'
+                ? 'border-line/60 bg-void text-[#B5AA9A]'
                 : 'border-gold/60 bg-gold/10 text-gold-bright'
             }`}
           >
@@ -213,13 +213,13 @@ export function GameView({
           </span>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="font-pixel text-base text-gold sm:text-lg">
+          <span className="font-pixel text-[13px] font-semibold text-gold sm:text-sm">
             T{gameState.turn}/{TOTAL_TURNS}
           </span>
           <button
             type="button"
             onClick={onBackToStart}
-            className="cursor-pointer border border-line/70 px-2.5 py-0.5 text-xs text-silver-dim hover:border-silver hover:text-silver"
+            className="cursor-pointer border border-line/70 px-2.5 py-0.5 font-pixel text-xs text-[#B5AA9A] hover:border-silver hover:text-silver"
           >
             Exit
           </button>
@@ -388,13 +388,13 @@ export function GameView({
 
       {/* Event panel */}
       <section className="border border-line bg-abyss px-4 py-3 sm:px-5 sm:py-3.5">
-        <p className="mb-0.5 font-pixel text-sm uppercase tracking-wider text-gold">
+        <p className="mb-0.5 font-pixel text-xs font-medium uppercase tracking-wider text-gold">
           Event {event.turn} of {TOTAL_TURNS}
         </p>
-        <h2 className="font-display text-lg font-bold tracking-[0.04em] text-silver sm:text-xl">
+        <h2 className="font-heading text-lg font-semibold tracking-[0.06em] text-silver sm:text-xl">
           {event.title}
         </h2>
-        <p className="mt-1 font-body text-base leading-snug text-silver-dim sm:text-lg">
+        <p className="mt-1.5 font-body text-[16px] leading-[1.6] text-[#D6CBB8]">
           {event.description}
         </p>
       </section>
@@ -409,13 +409,13 @@ export function GameView({
             className="group flex min-h-[76px] cursor-pointer flex-col justify-between border border-line bg-plum p-3 text-left transition hover:border-gold hover:bg-plum-soft active:translate-y-0.5 sm:p-3.5"
           >
             <div>
-              <p className="mb-0.5 font-pixel text-xs text-silver-dim group-hover:text-gold">
+              <p className="mb-1 font-pixel text-xs uppercase text-[#B5AA9A] group-hover:text-gold">
                 OPTION 0{index + 1}
               </p>
-              <p className="font-body text-base font-semibold leading-snug text-gold-bright">
+              <p className="font-body text-[15px] font-semibold leading-snug text-gold-bright">
                 {action.label}
               </p>
-              <p className="mt-1 font-body text-sm leading-snug text-silver-dim">
+              <p className="mt-1 font-body text-[13px] leading-[1.5] text-[#D6CBB8]">
                 {action.description}
               </p>
             </div>

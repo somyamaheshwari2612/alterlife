@@ -1,8 +1,10 @@
+import type { SavedRunEntry } from '../game/history';
 import type { BehaviourTag, GameState } from '../types/game';
 import { buildRunSummary } from '../game/engine';
 
 interface EndingViewProps {
   gameState: GameState;
+  recentRuns?: SavedRunEntry[];
   onReplay: () => void;
   onNewRun: () => void;
 }
@@ -24,6 +26,7 @@ const TAG_ORDER: BehaviourTag[] = ['grind', 'avoidance', 'boundary', 'risk'];
 
 export function EndingView({
   gameState,
+  recentRuns = [],
   onReplay,
   onNewRun,
 }: EndingViewProps) {
@@ -240,6 +243,34 @@ export function EndingView({
             </p>
           )}
         </div>
+
+        {recentRuns.length > 1 && (
+          <div className="space-y-2 border-t border-line/60 pt-4">
+            <p className="font-pixel text-sm uppercase text-silver-dim">
+              Recent Runs ({recentRuns.length})
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {recentRuns.slice(0, 4).map((run) => (
+                <div
+                  key={run.id}
+                  className="flex items-center justify-between gap-2 border border-line/50 bg-void/60 px-3 py-1.5 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-body text-sm text-silver">
+                      {run.endingTitle}
+                    </p>
+                    <p className="truncate text-[11px] text-silver-dim">
+                      {run.scenarioTitle} · {run.difficulty}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-pixel text-sm text-gold-bright">
+                    {run.progressPercent}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-col gap-2.5 border-t border-line pt-4 sm:flex-row sm:flex-wrap sm:gap-3">
           <button

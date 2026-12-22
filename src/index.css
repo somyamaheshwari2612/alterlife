@@ -16,8 +16,9 @@
   --color-teal: #5e7a62;
 
   --font-display: "Cinzel Decorative", Georgia, serif;
-  --font-pixel: "VT323", ui-monospace, monospace;
-  --font-body: "EB Garamond", Georgia, serif;
+  --font-heading: "Cinzel", Georgia, serif;
+  --font-pixel: "JetBrains Mono", ui-monospace, monospace;
+  --font-body: "Lora", Georgia, serif;
 }
 
 :root {

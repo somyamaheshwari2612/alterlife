@@ -510,10 +510,11 @@ function selectEndingArchetype(
     };
   }
 
-  // 4. Relentless Builder: strong progress driven by grind or calculated risk
+  // 4. Relentless Builder: strong progress driven by grind, risk, or all-out sprint finishing near zero time
   if (
-    progressPercent >= 85 &&
-    (dominantTag === 'grind' || dominantTag === 'risk')
+    (progressPercent >= 85 &&
+      (dominantTag === 'grind' || dominantTag === 'risk')) ||
+    (progressPercent >= 95 && state.resources.time <= 15 && energy >= 25)
   ) {
     return {
       id: 'relentless-builder',
