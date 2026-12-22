@@ -182,10 +182,15 @@ export default function App() {
     setIsStandard(usedFallback || !payload);
     setFallbackReason(usedFallback || !payload ? reason : undefined);
     setGameState(initialState);
+    // Set streaming state BEFORE switching view so static Turn 1 fallback cards
+    // never flash on screen while live Turn 1 choices are being generated.
+    if (!usedFallback && payload) {
+      setIsStreamingTurn(true);
+      setStreamingNarrative(initialState.scenario.events[0].description);
+    }
     setIsPersonalising(false);
     setView('game');
 
-    // If initial personalisation succeeded, continue streaming live Turn 1+ dynamically
     if (!usedFallback && payload) {
       void maybeStreamDynamicTurn(initialState, '', [], sessionId);
     }

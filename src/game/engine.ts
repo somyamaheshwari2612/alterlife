@@ -66,7 +66,7 @@ const TAG_LABELS: Record<BehaviourTag, string> = {
 
 /**
  * Keeps Turn 1 (hook) and Turn 10 (climax) fixed, and Fisher-Yates shuffles
- * Turns 2–9 using Math.random() so every new run and replay feels fresh.
+ * Turns 2-9 using Math.random() so every new run and replay feels fresh.
  * Also re-indexes turn numbers and clamps delayed-echo targetTurns forward.
  */
 function shuffleMiddleEvents(scenario: ScenarioTemplate): ScenarioTemplate {
@@ -601,7 +601,7 @@ function selectEndingArchetype(
       id: 'perfectionist-trap',
       title: 'The Perfectionist Trap',
       description:
-        'Polishing, pausing, and waiting for safer moments kept the edge off — but also kept the goal further away than it needed to be.',
+        'Polishing, pausing, and waiting for safer moments kept the edge off, and it also kept the goal further away than it needed to be.',
       tone: 'silver',
     };
   }
@@ -616,7 +616,7 @@ function selectEndingArchetype(
       id: 'relentless-builder',
       title: 'The Relentless Builder',
       description: strained
-        ? 'You pushed the objective across the line with grit and bold bets — bruised, tired, and unmistakably in motion.'
+        ? 'You pushed the objective across the line with grit and bold bets. Bruised, tired, and unmistakably in motion.'
         : 'You turned silence into real signal through repeated action and well-timed risks.',
       tone: 'gold',
     };
@@ -644,7 +644,7 @@ function selectEndingArchetype(
     description:
       alignment === 'closer'
         ? 'You balanced tradeoffs under uncertainty and finished closer to the state you aimed for.'
-        : 'No single extreme defined this run — you navigated the swings and made it to Turn 10 with lessons in hand.',
+        : 'No single extreme defined this run. You navigated the swings and made it to Turn 10 with lessons in hand.',
     tone: 'silver',
   };
 }
@@ -665,7 +665,7 @@ function buildEmotionalJourney(state: GameState) {
   const deltaFromStart = finish.score - startScore;
   let alignment: EmotionAlignment = 'unexpected';
   let alignmentLabel = 'Landed somewhere unexpected';
-  let reflection = `You started ${state.setup.currentEmotion.toLowerCase()} aiming for ${state.setup.desiredEmotion.toLowerCase()}, and finished feeling ${finish.label.toLowerCase()} — a sideways shift worth noticing.`;
+  let reflection = `You started ${state.setup.currentEmotion.toLowerCase()} aiming for ${state.setup.desiredEmotion.toLowerCase()}, and finished feeling ${finish.label.toLowerCase()}. A sideways shift worth noticing.`;
 
   if (deltaFromStart >= 12 || (finish.score >= 65 && deltaFromStart >= 0)) {
     alignment = 'closer';
@@ -730,7 +730,7 @@ export function continueToNextAct(state: GameState): GameState {
     : actNote;
 
   // Fresh New Day refill:
-  // TIME and ENERGY reset to a healthy random range above 50 (55–90).
+  // TIME and ENERGY reset to a healthy random range above 50 (55-90).
   // STABILITY carries over mostly as-is with a small boost (+5 to +15).
   const freshTime = Math.floor(55 + Math.random() * 36); // 55..90
   const freshEnergy = Math.floor(55 + Math.random() * 36); // 55..90

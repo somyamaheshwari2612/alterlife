@@ -247,7 +247,7 @@ export function GameView({
           <div className="flex items-center justify-between gap-3 border border-line/60 bg-abyss/90 px-3 py-1.5 font-pixel text-xs text-[#D6CBB8]">
             <span>
               <span className="mr-1.5 text-gold">○</span>
-              AI paused ({gameState.fallbackReason}) — playing local scenario
+              AI paused ({gameState.fallbackReason}): playing local scenario
             </span>
             <button
               type="button"
@@ -440,7 +440,7 @@ export function GameView({
         </h2>
         <p className="mt-1.5 font-body text-[16px] leading-[1.6] text-[#D6CBB8]">
           {isStreamingTurn && streamingNarrative
-            ? streamingNarrative
+            ? streamingNarrative.replace(/\s*[—–]\s*/g, ', ').replace(/,\s*,/g, ',')
             : gameState.isStandardScenario
               ? adjustDescriptionForResources(
                   event.description,

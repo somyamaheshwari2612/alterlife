@@ -1,5 +1,8 @@
 import { toRomanAct, type GameState, type RunSummary } from '../types/game';
 
+export const LIVE_SITE_URL = 'https://alterlife-game.vercel.app/';
+export const LIVE_SITE_LABEL = 'alterlife-game.vercel.app';
+
 const VERDICTS: Record<string, string> = {
   'burnout-machine':
     'You hit the goal and barely survived the night. Mend your ways before they bend and break your back.',
@@ -44,10 +47,10 @@ function wrapLines(
   return lines;
 }
 
-export async function downloadRealityCheckCard(
+export async function renderRealityCheckCanvas(
   gameState: GameState,
   summary: RunSummary,
-): Promise<void> {
+): Promise<HTMLCanvasElement | null> {
   if (typeof document !== 'undefined' && 'fonts' in document) {
     try {
       await document.fonts.ready;
@@ -63,7 +66,7 @@ export async function downloadRealityCheckCard(
   canvas.height = height;
 
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return null;
 
   // Background: warm obsidian
   ctx.fillStyle = '#090708';
@@ -256,20 +259,31 @@ export async function downloadRealityCheckCard(
   ctx.lineTo(width - 140, 1185);
   ctx.stroke();
 
-  const origin =
-    typeof window !== 'undefined' ? window.location.origin : 'alterlife.app';
   ctx.fillStyle = '#E6DCC8';
   ctx.font = '500 22px "JetBrains Mono", monospace';
-  ctx.fillText(origin, width / 2, 1236);
+  ctx.fillText(LIVE_SITE_LABEL, width / 2, 1236);
 
   ctx.fillStyle = '#9B9286';
   ctx.font = 'italic 22px "Lora", Georgia, serif';
   ctx.fillText('Play your own scenario', width / 2, 1274);
 
+  return canvas;
+}
+
+function triggerCanvasDownload(canvas: HTMLCanvasElement): void {
   const link = document.createElement('a');
   link.download = 'alter-life-result.png';
   link.href = canvas.toDataURL('image/png');
   link.click();
+}
+
+export async function downloadRealityCheckCard(
+  gameState: GameState,
+  summary: RunSummary,
+): Promise<void> {
+  const canvas = await renderRealityCheckCanvas(gameState, summary);
+  if (!canvas) return;
+  triggerCanvasDownload(canvas);
 }
 
 export function buildShareText(
@@ -277,13 +291,70 @@ export function buildShareText(
   summary: RunSummary,
 ): string {
   const verdict = getRealityCheckVerdict(summary.ending.id);
-  const url =
-    typeof window !== 'undefined' ? window.location.href : 'https://alterlife.app';
   return [
     `ALTER LIFE Reality Check (${gameState.scenario.title})`,
     `Ending: ${summary.ending.title}`,
     `TIME ${summary.finalResources.time} · ENERGY ${summary.finalResources.energy} · STABILITY ${summary.finalResources.stability}`,
     verdict,
-    `Try your own scenario: ${url}`,
+    `Try your own scenario: ${LIVE_SITE_URL}`,
   ].join('\n');
+}
+
+async function copyTextSafe(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+  }
+}
+
+export async function shareRealityCheckCard(
+  gameState: GameState,
+  summary: RunSummary,
+): Promise<'shared' | 'fallback'> {
+  const canvas = await renderRealityCheckCanvas(gameState, summary);
+  const shareCaption = buildShareText(gameState, summary);
+
+  if (canvas) {
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/png'),
+    );
+    if (blob) {
+      const file = new File([blob], 'alter-life-result.png', {
+        type: 'image/png',
+      });
+      if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [file] }) &&
+        typeof navigator.share === 'function'
+      ) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'My ALTER LIFE Reality Check',
+            text: shareCaption,
+            url: LIVE_SITE_URL,
+          });
+          return 'shared';
+        } catch (err) {
+          // User canceled share sheet or share failed; fall back cleanly
+          if (err instanceof Error && err.name === 'AbortError') {
+            return 'shared';
+          }
+        }
+      }
+    }
+    triggerCanvasDownload(canvas);
+  }
+
+  await copyTextSafe(shareCaption);
+  return 'fallback';
 }

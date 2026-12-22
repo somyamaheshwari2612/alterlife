@@ -225,7 +225,7 @@ export async function streamNextTurn(params: {
       if (done) break;
       fullText += decoder.decode(value, { stream: true });
 
-      const delimIdx = fullText.indexOf(DELIMITER);
+      const delimIdx = fullText.search(/---\s*CHOICES/i);
       const visibleNarrative = stripDashes(
         delimIdx >= 0 ? fullText.slice(0, delimIdx) : fullText,
       );
@@ -237,12 +237,15 @@ export async function streamNextTurn(params: {
 
     fullText += decoder.decode();
     const delimIdx = fullText.indexOf(DELIMITER);
+    const partialDelimIdx = fullText.search(/---\s*CHOICES/i);
     if (delimIdx < 0) {
       console.warn('[next-turn fallback] missing delimiter in streamed response');
       return null;
     }
 
-    const narrative = fullText.slice(0, delimIdx).trim();
+    const narrative = stripDashes(
+      fullText.slice(0, partialDelimIdx >= 0 ? partialDelimIdx : delimIdx),
+    );
     const jsonPart = fullText.slice(delimIdx + DELIMITER.length).trim();
 
     if (!narrative) {

@@ -2,6 +2,8 @@
 
 *Enter with a problem. Leave with a story.*
 
+**Play live:** https://alterlife-game.vercel.app/
+
 A Gothic obsidian & molten-gold, 10-turn-per-Act interactive situation simulator that turns a real-life problem into a replayable, living narrative game — expandable up to **5 Acts (50 turns)**. Built for **Larpathon (December 22, 2026)**.
 
 ---

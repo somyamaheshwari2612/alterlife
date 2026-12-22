@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { SavedRunEntry } from '../game/history';
 import {
-  buildShareText,
   downloadRealityCheckCard,
+  shareRealityCheckCard,
 } from '../game/shareCard';
 import {
   MAX_TOTAL_TURNS,
@@ -74,7 +74,9 @@ export function EndingView({
   onReplay,
   onNewRun,
 }: EndingViewProps) {
-  const [copied, setCopied] = useState(false);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'working' | 'saved'>(
+    'idle',
+  );
   const [downloading, setDownloading] = useState(false);
   const canContinue =
     gameState.turn === gameState.maxTurns &&
@@ -82,6 +84,22 @@ export function EndingView({
     Boolean(onContinueNextAct);
   const isGrandFinale = gameState.maxTurns >= MAX_TOTAL_TURNS;
   const summary = buildRunSummary(gameState);
+
+  async function handleShareToFriends() {
+    if (shareStatus === 'working') return;
+    setShareStatus('working');
+    try {
+      const outcome = await shareRealityCheckCard(gameState, summary);
+      if (outcome === 'fallback') {
+        setShareStatus('saved');
+        window.setTimeout(() => setShareStatus('idle'), 2800);
+      } else {
+        setShareStatus('idle');
+      }
+    } catch {
+      setShareStatus('idle');
+    }
+  }
 
   async function handleDownloadCard() {
     if (downloading) return;
@@ -91,24 +109,6 @@ export function EndingView({
     } finally {
       setDownloading(false);
     }
-  }
-
-  async function handleCopyShareText() {
-    const text = buildShareText(gameState, summary);
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-    }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
   }
   const { emotionalJourney } = summary;
   const maxTagCount = Math.max(
@@ -364,18 +364,23 @@ export function EndingView({
         <div className="flex flex-col gap-2.5 border-t border-line/60 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
           <button
             type="button"
-            onClick={handleDownloadCard}
-            disabled={downloading}
-            className="min-h-[42px] w-full cursor-pointer border border-gold bg-abyss px-4 py-2 font-pixel text-xs uppercase tracking-wider text-gold-bright transition hover:bg-gold/15 disabled:opacity-60 sm:w-auto"
+            onClick={handleShareToFriends}
+            disabled={shareStatus === 'working'}
+            className="min-h-[42px] w-full cursor-pointer border border-gold bg-gold/15 px-5 py-2 font-heading text-xs font-semibold uppercase tracking-[0.12em] text-gold-bright transition hover:bg-gold hover:text-void disabled:opacity-60 sm:w-auto"
           >
-            {downloading ? 'Rendering PNG...' : 'Download Result Card'}
+            {shareStatus === 'working'
+              ? 'Preparing Card...'
+              : shareStatus === 'saved'
+                ? 'Saved PNG + Link Copied!'
+                : 'Share to Friends'}
           </button>
           <button
             type="button"
-            onClick={handleCopyShareText}
-            className="min-h-[42px] w-full cursor-pointer border border-[#6E5528] bg-plum/70 px-4 py-2 font-pixel text-xs uppercase tracking-wider text-[#E6DCC8] transition hover:border-gold hover:text-gold-bright sm:w-auto"
+            onClick={handleDownloadCard}
+            disabled={downloading}
+            className="min-h-[42px] w-full cursor-pointer border border-[#6E5528] bg-transparent px-4 py-2 font-pixel text-xs uppercase tracking-wider text-[#B5AA9A] transition hover:border-gold hover:text-gold-bright disabled:opacity-60 sm:w-auto"
           >
-            {copied ? 'Copied!' : 'Copy Share Text'}
+            {downloading ? 'Saving...' : 'Download Card'}
           </button>
         </div>
 
