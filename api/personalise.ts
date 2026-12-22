@@ -1,6 +1,57 @@
-import { consumeModelQuota, estimateTokens } from './_rateLimit';
-
 declare const process: { env: Record<string, string | undefined> };
+
+// Self-contained per-instance rate caps (avoids ESM extensionless import errors on Vercel)
+const MODEL_QUOTAS: Record<string, { rpm: number; rpd: number; tpm: number }> = {
+  'gemini-embedding-2': { rpm: 100, rpd: 1_000, tpm: 30_000 },
+  'gemini-3.5-flash-lite': { rpm: 14, rpd: 500, tpm: 250_000 },
+  'gemini-3.1-flash-lite': { rpm: 14, rpd: 500, tpm: 250_000 },
+};
+
+const usageByModel = new Map<
+  string,
+  { minuteLog: Array<{ ts: number; tokens: number }>; dayKey: string; dayCount: number }
+>();
+
+function estimateTokens(text: string): number {
+  return Math.max(1, Math.ceil(text.length / 4));
+}
+
+function consumeModelQuota(
+  model: string,
+  estimatedTokens: number,
+): { allowed: boolean; reason?: string } {
+  const quota = MODEL_QUOTAS[model];
+  if (!quota) return { allowed: true };
+
+  const now = Date.now();
+  const dayKey = new Date(now).toISOString().slice(0, 10);
+  const cutoff = now - 60_000;
+  let state = usageByModel.get(model);
+  if (!state) {
+    state = { minuteLog: [], dayKey, dayCount: 0 };
+    usageByModel.set(model, state);
+  }
+  if (state.dayKey !== dayKey) {
+    state.dayKey = dayKey;
+    state.dayCount = 0;
+  }
+  state.minuteLog = state.minuteLog.filter((e) => e.ts > cutoff);
+  const currentTpm = state.minuteLog.reduce((s, e) => s + e.tokens, 0);
+  const charge = Math.max(1, Math.round(estimatedTokens));
+
+  if (state.minuteLog.length + 1 > quota.rpm) {
+    return { allowed: false, reason: `${model} RPM cap reached (${quota.rpm})` };
+  }
+  if (state.dayCount + 1 > quota.rpd) {
+    return { allowed: false, reason: `${model} RPD cap reached (${quota.rpd})` };
+  }
+  if (currentTpm + charge > quota.tpm) {
+    return { allowed: false, reason: `${model} TPM cap reached (${quota.tpm})` };
+  }
+  state.minuteLog.push({ ts: now, tokens: charge });
+  state.dayCount += 1;
+  return { allowed: true };
+}
 
 const ALLOWED_CATEGORIES = [
   'business',
