@@ -17,12 +17,13 @@ Describe a situation, pick how you feel now, how you want to feel, and a difficu
 - **Safety:** The AI never returns executable code, resource formulas, action effects, therapy, diagnosis, or high-stakes financial/legal/medical advice.
 
 ## Scoring
-All scoring and ending selection happen deterministically in `src/game/`:
-- **Resources (0–100):** `TIME`, `ENERGY`, and `STABILITY` are clamped to `[0, 100]` after each turn's immediate effects and any triggered delayed echoes.
-- **Objective Progress:** Computed as achieved progress / intended progress (percentage) from the scenario's progress rules.
-- **Hidden Behavioural Tags:** Cumulative counts of `grind`, `avoidance`, `boundary`, and `risk` determine your dominant decision pattern (revealed only at the ending).
-- **Emotional Journey:** An internal deterministic emotional-state track records Start, Turn 5 midpoint, and Finish alongside your chosen desired emotion to show whether you moved closer, moved away, or landed somewhere unexpected.
-- **Ending Archetype:** Selected by a testable ruleset combining final resources, dominant hidden tag, objective progress, and emotional shift.
+All scoring and ending selection happen deterministically in `src/game/engine.ts`:
+- **Resources (0–100):** `TIME`, `ENERGY`, and `STABILITY` are clamped to `[0, 100]` after each turn's immediate effects.
+- **Difficulty scaling:** `easy` adds `+10` starting resources and scales negative deltas by `0.85×`; `hard` subtracts `10` starting resources and scales negative deltas by `1.15×`; `normal` uses base values.
+- **Critical-state rule:** Reaching `0` in any resource does **not** abruptly end the run before Turn 10 — it logs a critical warning and applies mild spillover pressure (`-4` to `STABILITY` when `TIME`/`ENERGY` hits `0`; `-4` to `ENERGY` when `STABILITY` hits `0`).
+- **Objective Progress:** Computed as achieved progress / intended progress (percentage, capped at `100%` for display) from the scenario's progress rules.
+- **Hidden Behavioural Tags:** Cumulative counts of `grind`, `avoidance`, `boundary`, and `risk` are already tracked in engine state (revealed at the ending in Phase 2).
+- **Emotional Journey & Endings (Phase 2):** Expanding the baseline Phase 1 ending into multiple archetypes using final resources, dominant hidden tag, objective progress, and emotional shift.
 
 ## How Scenarios & Logic Are Checked
 - **Template invariants:** Each scenario template defines 10 turns with exactly 3 distinct actions per turn, bounded resource deltas, and explicit delayed-effect targets.
@@ -35,9 +36,9 @@ All scoring and ending selection happen deterministically in `src/game/`:
 - **Fallback:** Fully deterministic local templates — zero model calls required to play.
 
 ## Known Limits
-- Currently in active development (Phase 0 scaffolded; deterministic engine, echoes, API personalisation, and full pixel-art scenes follow in Phases 1–4).
+- **Current build (Phase 1):** One complete, playable 10-turn deterministic scenario (`business`: *The Empty Storefront*) with live resources, feedback layer, decision log, objective progress, and replay. Multiple endings, delayed echo triggers/toasts, and emotional journey visuals land in Phase 2; `POST /api/personalise` lands in Phase 3; additional category templates and pixel-art scene variations land in Phase 4.
 - Narrative personalisation covers surface text only; core mechanics, resource deltas, and turn count are fixed per scenario template.
-- No accounts, cloud sync, multiplayer, or database — run history is stored locally in the browser via `localStorage`.
+- No accounts, cloud sync, multiplayer, or database — run history will be stored locally in the browser via `localStorage`.
 - Not therapy, diagnosis, or professional financial/legal/medical advice.
 
 ## Local Development
