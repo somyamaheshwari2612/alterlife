@@ -5,7 +5,7 @@ export const academicScenario: ScenarioTemplate = {
   category: 'academic',
   title: 'Three Exams, 48 Hours',
   introLine:
-    'The syllabus sits open under a flickering lamp. Three exams crowd the same horizon, and the clock does not negotiate.',
+    'Three textbooks are open on your desk and the syllabus is cooked. There is zero chance you finish everything tonight.',
   objectiveLabel: 'Exam Readiness',
   intendedProgress: 100,
   startingResources: {
@@ -18,14 +18,14 @@ export const academicScenario: ScenarioTemplate = {
       turn: 1,
       title: 'The Triage Hour',
       description:
-        'Three textbooks stare back from the desk. You cannot master every page before the bell rings.',
+        'Three textbooks are open on your desk and the syllabus is cooked. There is zero chance you finish everything tonight.',
       actions: [
         {
           id: 'a1-triage',
-          label: 'Map high-weight topics for each exam',
-          description: 'Spend forty focused minutes separating core from fluff.',
+          label: 'Map high-weight topics first',
+          description: 'Spend forty minutes separating core stuff from fluff.',
           outcomeText:
-            'The fog breaks. Half the panic was not knowing where to aim.',
+            'Panic drops fast. Turns out half the stress was just not having a plan.',
           delta: { time: -7, energy: -4, stability: 7 },
           progressDelta: 12,
           tags: { boundary: 1 },
@@ -33,17 +33,17 @@ export const academicScenario: ScenarioTemplate = {
             targetTurn: 3,
             label: 'Clear study map',
             message:
-              'From Turn 1: Your triage list saved an entire evening of blind cramming.',
+              'From Turn 1: Your triage list saved you from an entire night of blind cramming.',
             delta: { time: 5, stability: 5 },
             progressDelta: 6,
           },
         },
         {
           id: 'a1-chapter-one',
-          label: 'Start reading Chapter 1 cover to cover',
-          description: 'Feels thorough, even if the clock is ticking hard.',
+          label: 'Read Chapter 1 cover to cover',
+          description: 'Feels productive, even though the clock is screaming.',
           outcomeText:
-            'Neat highlighter lines everywhere — and two exams untouched.',
+            'Aesthetic highlighter lines everywhere, and two whole exams untouched.',
           delta: { time: -10, energy: -6, stability: -2 },
           progressDelta: 5,
           tags: { avoidance: 1, grind: 1 },
@@ -51,9 +51,9 @@ export const academicScenario: ScenarioTemplate = {
         {
           id: 'a1-nap-reset',
           label: 'Drink water and reset for 25 minutes',
-          description: 'Drop your heart rate before touching a single formula.',
+          description: 'Lower your pulse before touching a single formula.',
           outcomeText:
-            'You return steady instead of frantically skimming the same line.',
+            'You come back steady instead of rereading the same sentence five times.',
           delta: { time: -5, energy: 11, stability: 8 },
           progressDelta: 2,
           tags: { boundary: 1 },
@@ -62,36 +62,36 @@ export const academicScenario: ScenarioTemplate = {
     },
     {
       turn: 2,
-      title: 'The Missing Lecture Notes',
+      title: 'Missing Lecture Notes',
       description:
-        'One key derivation is completely absent from your notebook, and the group chat is spiraling.',
+        'One key derivation is straight up missing from your notebook, and the group chat is losing its mind.',
       actions: [
         {
           id: 'a2-ask-classmate',
-          label: 'Message a focused classmate directly',
-          description: 'Trade your summary sheet for their clean derivation.',
+          label: 'DM a focused classmate directly',
+          description: 'Swap your summary sheet for their clean notes.',
           outcomeText:
-            'Ten minutes later you have the proof and a calm study ally.',
+            'Ten minutes later you have the proof and a chill study partner.',
           delta: { time: -5, energy: -3, stability: 5 },
           progressDelta: 11,
           tags: { risk: 1 },
         },
         {
           id: 'a2-derive-solo',
-          label: 'Re-derive it from scratch alone',
-          description: 'Slow and punishing, but you will never forget the steps.',
+          label: 'Re-derive it solo from scratch',
+          description: 'Slow and painful, though you will actually understand it.',
           outcomeText:
-            'It clicks after an exhausting fight with the scratchpad.',
+            'It finally clicks after an ugly fight with your scratchpad.',
           delta: { time: -11, energy: -10, stability: -3 },
           progressDelta: 12,
           tags: { grind: 1 },
         },
         {
           id: 'a2-skip-hope',
-          label: 'Skip it and hope it is not tested',
-          description: 'Move to easier chapters that feel safer right now.',
+          label: 'Skip it and pray it is not tested',
+          description: 'Jump to easier chapters that feel safer right now.',
           outcomeText:
-            'Fast progress on easy ground, though a quiet dread lingers.',
+            'Quick wins on easy stuff, mild dread sitting in the back of your head.',
           delta: { time: -4, energy: 3, stability: -5 },
           progressDelta: 4,
           tags: { avoidance: 1 },
@@ -102,34 +102,34 @@ export const academicScenario: ScenarioTemplate = {
       turn: 3,
       title: 'Midnight Drift',
       description:
-        'You have reread the same paragraph four times without absorbing a word. Coffee sits half-cold beside you.',
+        'You just read the same paragraph four times and absorbed zero words. Your coffee went cold an hour ago.',
       actions: [
         {
           id: 'a3-active-recall',
-          label: 'Switch to 30 minutes of blank-page recall',
-          description: 'Close the notes and write everything from memory.',
+          label: 'Do 30 minutes of blank-page recall',
+          description: 'Close the notes and write out everything from memory.',
           outcomeText:
-            'Uncomfortable at first, then suddenly your brain wakes back up.',
+            'Brutal for the first five minutes, then your brain suddenly wakes up.',
           delta: { time: -7, energy: -6, stability: 4 },
           progressDelta: 13,
           tags: { risk: 1 },
         },
         {
           id: 'a3-all-night',
-          label: 'Brew another cup and force two more hours',
-          description: 'Refuse to stop until the chapter is finished.',
+          label: 'Brew more coffee and push two hours',
+          description: 'Refuse to stop until the chapter is checked off.',
           outcomeText:
-            'You check off two sections, though your eyes burn and thoughts blur.',
+            'Two sections done, eyes burning, thoughts moving like dial-up internet.',
           delta: { time: -9, energy: -14, stability: -8 },
           progressDelta: 10,
           tags: { grind: 1 },
         },
         {
           id: 'a3-sleep-block',
-          label: 'Lock in a real 90-minute sleep cycle',
-          description: 'Protect memory consolidation before the morning rush.',
+          label: 'Lock in a real 90-minute nap',
+          description: 'Let your brain actually save what you just studied.',
           outcomeText:
-            'You lose clock time, yet wake up thinking in straight lines again.',
+            'Less clock time, way sharper recall when you wake up.',
           delta: { time: -10, energy: 18, stability: 9 },
           progressDelta: 3,
           tags: { boundary: 1 },
@@ -140,14 +140,14 @@ export const academicScenario: ScenarioTemplate = {
       turn: 4,
       title: 'Past Paper Shock',
       description:
-        'Last year’s exam paper looks far sharper and trickier than the textbook examples.',
+        'Last year exam paper is way meaner than the textbook examples. Classic.',
       actions: [
         {
           id: 'a4-timed-drill',
           label: 'Run one brutal timed mock problem',
-          description: 'Feel the pressure now instead of inside the hall.',
+          description: 'Take the L now instead of inside the exam hall.',
           outcomeText:
-            'You fumble the first step, spot the pattern, and lock it in.',
+            'You botch step one, catch the trick, and lock the pattern in.',
           delta: { time: -8, energy: -7, stability: 3 },
           progressDelta: 15,
           tags: { risk: 1 },
@@ -155,27 +155,27 @@ export const academicScenario: ScenarioTemplate = {
             targetTurn: 6,
             label: 'Exam instinct',
             message:
-              'From Turn 4: That timed drill paid off — you recognize the exact question trap.',
+              'From Turn 4: That timed drill paid off. You spotted the exact trap question.',
             delta: { stability: 6 },
             progressDelta: 9,
           },
         },
         {
           id: 'a4-rewrite-notes',
-          label: 'Color-code a cleaner cheat sheet',
-          description: 'Feel organized while putting off the hard problems.',
+          label: 'Color-code a prettier cheat sheet',
+          description: 'Look busy while avoiding the scary problems.',
           outcomeText:
-            'The page looks like art, though the tricky questions remain unsolved.',
+            'Looks like a Pinterest board. Hard questions still unsolved.',
           delta: { time: -9, energy: -4, stability: 1 },
           progressDelta: 5,
           tags: { avoidance: 1 },
         },
         {
           id: 'a4-group-solve',
-          label: 'Walk through it with a study partner',
-          description: 'Split the blind spots and teach each other aloud.',
+          label: 'Solve it together with a friend',
+          description: 'Split blind spots and quiz each other out loud.',
           outcomeText:
-            'Explaining one step exposes two shortcuts you had missed.',
+            'Explaining one step uncovers two shortcuts you completely missed.',
           delta: { time: -7, energy: -5, stability: 6 },
           progressDelta: 12,
           tags: { boundary: 1, risk: 1 },
@@ -184,16 +184,16 @@ export const academicScenario: ScenarioTemplate = {
     },
     {
       turn: 5,
-      title: 'Exam One Approaches',
+      title: 'Exam One Starts Soon',
       description:
-        'Halfway mark. The first exam hall opens soon, and two more still wait behind it.',
+        'Halfway point. First exam hall opens soon, and two more are still waiting right behind it.',
       actions: [
         {
           id: 'a5-targeted-review',
-          label: 'Review only your weakest 3 formulas',
-          description: 'Surgical calm beats frantic page-flipping.',
+          label: 'Check only your weakest 3 formulas',
+          description: 'Stay surgical instead of panic-scrolling slides.',
           outcomeText:
-            'You walk in knowing what matters most without frying your nerves.',
+            'You walk in knowing the core moves without frying your nerves.',
           delta: { time: -6, energy: -2, stability: 7 },
           progressDelta: 11,
           tags: { boundary: 1 },
@@ -201,9 +201,9 @@ export const academicScenario: ScenarioTemplate = {
         {
           id: 'a5-cram-all',
           label: 'Cram every summary slide nonstop',
-          description: 'Shove as much short-term recall in as humanly possible.',
+          description: 'Shove maximum short-term facts into your head.',
           outcomeText:
-            'Your head buzzes with fragments. You feel wired and brittle.',
+            'Your brain feels like 47 open browser tabs playing audio at once.',
           delta: { time: -8, energy: -13, stability: -9 },
           progressDelta: 12,
           tags: { grind: 1 },
@@ -211,16 +211,16 @@ export const academicScenario: ScenarioTemplate = {
             targetTurn: 7,
             label: 'Cramming crash',
             message:
-              'From Turn 5: The non-stop cram finally hits — heavy fatigue drags your focus.',
+              'From Turn 5: The nonstop cram finally hits. Heavy fatigue drags your focus.',
             delta: { energy: -7, stability: -4 },
           },
         },
         {
           id: 'a5-walk-breathe',
-          label: 'Walk outside and reset your breathing',
-          description: 'Protect composure for the hour that actually counts.',
+          label: 'Step outside and breathe for ten minutes',
+          description: 'Keep your head clear for the hour that actually counts.',
           outcomeText:
-            'Steady hands, slower pulse. You feel present again.',
+            'Steady hands, slower pulse. You feel normal again.',
           delta: { time: -5, energy: 9, stability: 10 },
           progressDelta: 4,
           tags: { boundary: 1 },
@@ -229,36 +229,36 @@ export const academicScenario: ScenarioTemplate = {
     },
     {
       turn: 6,
-      title: 'Post-Exam Post-Mortem',
+      title: 'Hallway Post-Mortem',
       description:
-        'Exam One is done. Friends immediately start dissecting question four in the corridor.',
+        'Exam One is done. People immediately start dissecting question four in the hallway.',
       actions: [
         {
           id: 'a6-walk-past',
-          label: 'Skip the corridor panic and eat properly',
+          label: 'Dodge the hallway panic and grab food',
           description: 'Refuel for Exams Two and Three instead of replaying the past.',
           outcomeText:
-            'Quiet lunch, clean slate. Half the room is still spiraling.',
+            'Quiet lunch, clean slate. Half the corridor is still spiraling.',
           delta: { time: -5, energy: 14, stability: 8 },
           progressDelta: 4,
           tags: { boundary: 1 },
         },
         {
           id: 'a6-check-answers',
-          label: 'Compare every answer on the spot',
-          description: 'Scratch the itch of needing to know right now.',
+          label: 'Compare every single answer right now',
+          description: 'Feed the itch to know immediately.',
           outcomeText:
-            'You nailed two hard parts and missed one easy one. Your mood sinks.',
+            'You nailed two hard parts and whiffed one easy one. Mood tanks.',
           delta: { time: -6, energy: -5, stability: -8 },
           progressDelta: 2,
           tags: { avoidance: 1 },
         },
         {
           id: 'a6-quick-pivot',
-          label: 'Note one pacing lesson and pivot fast',
-          description: 'Spend five minutes adjusting your plan, then move on.',
+          label: 'Note one pacing fix and move on',
+          description: 'Spend five minutes adjusting your plan, then lock back in.',
           outcomeText:
-            'Clean transition. You enter Exam Two sharper than you started.',
+            'Clean pivot. You hit Exam Two smarter than you started.',
           delta: { time: -4, energy: -3, stability: 4 },
           progressDelta: 11,
           tags: { risk: 1 },
@@ -269,24 +269,24 @@ export const academicScenario: ScenarioTemplate = {
       turn: 7,
       title: 'The Second Wall',
       description:
-        'Exam Two feels denser than the first, and the desk lamp casts long shadows across unfinished practice sets.',
+        'Exam Two is denser than the first, and you still have a stack of half-done practice sets.',
       actions: [
         {
           id: 'a7-pattern-focus',
-          label: 'Drill the 20% that covers 80% of marks',
-          description: 'Accept imperfection and hunt high-leverage points.',
+          label: 'Drill the 20% that gets 80% of marks',
+          description: 'Drop perfectionism and chase high-leverage points.',
           outcomeText:
-            'Pragmatic and fast. Your confidence finally stops sliding.',
+            'Pragmatic and fast. Confidence finally stops sliding.',
           delta: { time: -8, energy: -7, stability: 5 },
           progressDelta: 14,
           tags: { risk: 1 },
         },
         {
           id: 'a7-brute-force',
-          label: 'Grind through every remaining problem',
+          label: 'Grind every remaining problem',
           description: 'Refuse to leave a single exercise unchecked.',
           outcomeText:
-            'You cover vast ground, though your shoulders knot into stone.',
+            'You cover a lot of ground, and your shoulders turn into concrete.',
           delta: { time: -12, energy: -14, stability: -7 },
           progressDelta: 13,
           tags: { grind: 1 },
@@ -296,7 +296,7 @@ export const academicScenario: ScenarioTemplate = {
           label: 'Take a "quick break" on your phone',
           description: 'Escape the pressure for just ten minutes.',
           outcomeText:
-            'Ten turns into forty. The silence feels heavier afterwards.',
+            'Ten minutes somehow became forty. Classic trap.',
           delta: { time: -10, energy: 4, stability: -6 },
           progressDelta: 1,
           tags: { avoidance: 1 },
@@ -307,14 +307,14 @@ export const academicScenario: ScenarioTemplate = {
       turn: 8,
       title: 'Late-Night Clarity',
       description:
-        'Two exams down, one final boss left. Your notes suddenly feel smaller and more manageable.',
+        'Two exams down, one final boss left. Your notes suddenly look way less terrifying.',
       actions: [
         {
           id: 'a8-teach-aloud',
-          label: 'Explain the hardest topic aloud to an empty room',
-          description: 'Catch every gap immediately by hearing your own words.',
+          label: 'Explain the hardest topic out loud',
+          description: 'You spot gaps instantly when you actually hear yourself talk.',
           outcomeText:
-            'Two shaky links snap straight into place.',
+            'Two shaky concepts finally snap right into place.',
           delta: { time: -7, energy: -6, stability: 5 },
           progressDelta: 15,
           tags: { risk: 1 },
@@ -324,17 +324,17 @@ export const academicScenario: ScenarioTemplate = {
           label: 'Reorganize every folder and PDF tab',
           description: 'Clean house to feel ahead of the chaos.',
           outcomeText:
-            'Tidy desktop, unchanged mastery.',
+            'Super tidy desktop. Zero extra mastery.',
           delta: { time: -6, energy: 2, stability: 1 },
           progressDelta: 3,
           tags: { avoidance: 1 },
         },
         {
           id: 'a8-early-bed',
-          label: 'Stop at midnight and sleep properly',
-          description: 'Trust the preparation already sitting in your head.',
+          label: 'Stop at midnight and actually sleep',
+          description: 'Trust the studying already sitting in your head.',
           outcomeText:
-            'Hardest discipline of the week — and maybe the smartest.',
+            'Hardest discipline of the week, probably the smartest move too.',
           delta: { time: -6, energy: 15, stability: 10 },
           progressDelta: 6,
           tags: { boundary: 1 },
@@ -345,14 +345,14 @@ export const academicScenario: ScenarioTemplate = {
       turn: 9,
       title: 'Final Paper Eve',
       description:
-        'One last push separates you from closing the books completely.',
+        'One last push and you are officially free from this 48-hour nightmare.',
       actions: [
         {
           id: 'a9-full-sim',
-          label: 'Skim solutions for three core templates',
-          description: 'Lock in structure without burning fresh energy.',
+          label: 'Skim three core solution templates',
+          description: 'Keep the structure sharp without burning fresh energy.',
           outcomeText:
-            'Calm, repeatable moves ready for any twist.',
+            'Repeatable moves ready for whatever curveball shows up.',
           delta: { time: -6, energy: -5, stability: 6 },
           progressDelta: 12,
           tags: { boundary: 1 },
@@ -360,9 +360,9 @@ export const academicScenario: ScenarioTemplate = {
         {
           id: 'a9-deep-gamble',
           label: 'Master the one nightmare proof everyone fears',
-          description: 'Big risk, huge upside if it shows up tomorrow.',
+          description: 'High risk, massive payoff if it lands on the paper.',
           outcomeText:
-            'Brutal climb — but if that question lands, you own it.',
+            'Brutal climb. If that question shows up tomorrow, you own it.',
           delta: { time: -9, energy: -11, stability: -3 },
           progressDelta: 16,
           tags: { risk: 1, grind: 1 },
@@ -370,9 +370,9 @@ export const academicScenario: ScenarioTemplate = {
         {
           id: 'a9-rest-prep',
           label: 'Pack your bag and decompress early',
-          description: 'Arrive with a quiet mind instead of frantic eyes.',
+          description: 'Show up with a quiet brain instead of panic eyes.',
           outcomeText:
-            'You let go of controlling the final 5%. Relief settles in.',
+            'You let go of chasing the final 5%. Instant relief.',
           delta: { time: -4, energy: 10, stability: 9 },
           progressDelta: 5,
           tags: { boundary: 1 },
@@ -383,34 +383,34 @@ export const academicScenario: ScenarioTemplate = {
       turn: 10,
       title: 'Pens Down',
       description:
-        'The final bell rings across the hall. You step out into the open air, the 48-hour storm behind you.',
+        'Final bell hits. You walk out into fresh air with the 48-hour storm behind you.',
       actions: [
         {
           id: 'a10-reflect',
-          label: 'Close the books and take a quiet walk',
-          description: 'Let the sprint end instead of grading yourself forever.',
+          label: 'Close the books and go for a walk',
+          description: 'Let the sprint end instead of mentally grading yourself.',
           outcomeText:
-            'No matter the score, you came through it standing upright.',
+            'Score aside, you actually got through it standing upright.',
           delta: { time: -2, energy: 10, stability: 10 },
           progressDelta: 8,
           tags: { boundary: 1 },
         },
         {
           id: 'a10-finish-strong',
-          label: 'Double-check every final step until the last second',
-          description: 'Squeeze every earned mark before handing in.',
+          label: 'Double-check every step to the buzzer',
+          description: 'Catch silly mistakes before turning it in.',
           outcomeText:
-            'You catch a tiny sign error with thirty seconds left on the clock.',
+            'You spot a minus sign error with thirty seconds left on the clock. Clutch.',
           delta: { time: -4, energy: -8, stability: 1 },
           progressDelta: 14,
           tags: { grind: 1, risk: 1 },
         },
         {
           id: 'a10-shut-out',
-          label: 'Leave early and mute every group chat',
-          description: 'Protect the calm you fought hard to keep.',
+          label: 'Bounce early and mute the group chats',
+          description: 'Protect the calm you just fought hard to keep.',
           outcomeText:
-            'Silence feels surprisingly golden.',
+            'Silence hits differently right now.',
           delta: { time: -1, energy: 8, stability: 7 },
           progressDelta: 3,
           tags: { avoidance: 1, boundary: 1 },

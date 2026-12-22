@@ -1,6 +1,14 @@
 import { useState } from 'react';
-import { getCurrentEvent } from '../game/engine';
-import { TOTAL_TURNS, type GameState, type Resources } from '../types/game';
+import {
+  adjustDescriptionForResources,
+  getCurrentEvent,
+} from '../game/engine';
+import {
+  toRomanAct,
+  TURNS_PER_ACT,
+  type GameState,
+  type Resources,
+} from '../types/game';
 import { PixelScene } from './PixelScene';
 
 interface GameViewProps {
@@ -8,6 +16,8 @@ interface GameViewProps {
   onChooseAction: (actionId: string) => void;
   onWildcardMove?: (customAction: string) => void;
   isWildcardLoading?: boolean;
+  isStreamingTurn?: boolean;
+  streamingNarrative?: string;
   onBackToStart: () => void;
 }
 
@@ -162,10 +172,13 @@ export function GameView({
   onChooseAction,
   onWildcardMove,
   isWildcardLoading = false,
+  isStreamingTurn = false,
+  streamingNarrative = '',
   onBackToStart,
 }: GameViewProps) {
   const [wildcardOpen, setWildcardOpen] = useState(false);
   const [wildcardText, setWildcardText] = useState('');
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
   const event = getCurrentEvent(gameState);
   const bubble = getSceneBubble(gameState);
   const progressPercent = Math.min(
@@ -214,7 +227,8 @@ export function GameView({
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           <span className="font-pixel text-[13px] font-semibold text-gold sm:text-sm">
-            T{gameState.turn}/{TOTAL_TURNS}
+            ACT {toRomanAct(gameState.actNumber)} · T{gameState.turn}/
+            {gameState.maxTurns}
           </span>
           <button
             type="button"
@@ -225,6 +239,26 @@ export function GameView({
           </button>
         </div>
       </header>
+
+      {/* Non-blocking fallback notice */}
+      {gameState.isStandardScenario &&
+        gameState.fallbackReason &&
+        !noticeDismissed && (
+          <div className="flex items-center justify-between gap-3 border border-line/60 bg-abyss/90 px-3 py-1.5 font-pixel text-xs text-[#D6CBB8]">
+            <span>
+              <span className="mr-1.5 text-gold">○</span>
+              AI paused ({gameState.fallbackReason}) — playing local scenario
+            </span>
+            <button
+              type="button"
+              aria-label="Dismiss notice"
+              onClick={() => setNoticeDismissed(true)}
+              className="cursor-pointer px-1 text-silver-dim hover:text-silver"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
       {/* Resource strip */}
       <section className="space-y-2 border border-line bg-abyss/90 px-3 py-2.5">
@@ -247,16 +281,17 @@ export function GameView({
           />
         </div>
 
-        {/* Turn timeline + objective progress */}
+        {/* Turn timeline + objective progress (shows current Act's 10 turns) */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/50 pt-2">
           <div className="flex items-center gap-1" aria-label="Turn progress">
-            {Array.from({ length: TOTAL_TURNS }, (_, idx) => {
-              const step = idx + 1;
-              const done = step < gameState.turn;
-              const current = step === gameState.turn;
+            {Array.from({ length: TURNS_PER_ACT }, (_, idx) => {
+              const stepInAct = idx + 1;
+              const currentInAct = ((gameState.turn - 1) % TURNS_PER_ACT) + 1;
+              const done = stepInAct < currentInAct;
+              const current = stepInAct === currentInAct;
               return (
                 <span
-                  key={step}
+                  key={stepInAct}
                   className={`h-2 w-2.5 border transition sm:w-4 ${
                     current
                       ? 'border-gold-bright bg-gold'
@@ -294,6 +329,8 @@ export function GameView({
       <PixelScene
         category={gameState.scenario.category}
         turn={gameState.turn}
+        maxTurns={gameState.maxTurns}
+        actNumber={gameState.actNumber}
         resources={gameState.resources}
         bubbleEmoji={bubble.emoji}
         bubbleText={bubble.text}
@@ -388,42 +425,76 @@ export function GameView({
 
       {/* Event panel */}
       <section className="border border-line bg-abyss px-4 py-3 sm:px-5 sm:py-3.5">
-        <p className="mb-0.5 font-pixel text-xs font-medium uppercase tracking-wider text-gold">
-          Event {event.turn} of {TOTAL_TURNS}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="mb-0.5 font-pixel text-xs font-medium uppercase tracking-wider text-gold">
+            Event {event.turn} of {gameState.maxTurns}
+          </p>
+          {isStreamingTurn && (
+            <span className="font-pixel text-[11px] uppercase tracking-wider text-gold-bright anim-screen-pulse">
+              Live AI · streaming...
+            </span>
+          )}
+        </div>
         <h2 className="font-heading text-lg font-semibold tracking-[0.06em] text-silver sm:text-xl">
-          {event.title}
+          {isStreamingTurn ? 'Weaving Next Turn' : event.title}
         </h2>
         <p className="mt-1.5 font-body text-[16px] leading-[1.6] text-[#D6CBB8]">
-          {event.description}
+          {isStreamingTurn && streamingNarrative
+            ? streamingNarrative
+            : gameState.isStandardScenario
+              ? adjustDescriptionForResources(
+                  event.description,
+                  gameState.resources,
+                )
+              : event.description}
         </p>
       </section>
 
-      {/* Action cards (always exactly 3) */}
+      {/* Action cards (always 3; show obsidian skeleton slots while streaming) */}
       <section className="grid gap-2.5 sm:grid-cols-3">
-        {event.actions.map((action, index) => (
-          <button
-            key={action.id}
-            type="button"
-            onClick={() => onChooseAction(action.id)}
-            className="group flex min-h-[76px] cursor-pointer flex-col justify-between border border-line bg-plum p-3 text-left transition hover:border-gold hover:bg-plum-soft active:translate-y-0.5 sm:p-3.5"
-          >
-            <div>
-              <p className="mb-1 font-pixel text-xs uppercase text-[#B5AA9A] group-hover:text-gold">
-                OPTION 0{index + 1}
-              </p>
-              <p className="font-body text-[15px] font-semibold leading-snug text-gold-bright">
-                {action.label}
-              </p>
-              <p className="mt-1 font-body text-[13px] leading-[1.5] text-[#D6CBB8]">
-                {action.description}
-              </p>
-            </div>
-            <div className="mt-2.5 flex flex-wrap gap-x-2.5 gap-y-1 border-t border-line/50 pt-1.5 font-pixel text-xs">
-              {renderActionHints(action.delta)}
-            </div>
-          </button>
-        ))}
+        {isStreamingTurn
+          ? [0, 1, 2].map((slot) => (
+              <div
+                key={`skeleton-${slot}`}
+                aria-hidden="true"
+                className="flex min-h-[104px] flex-col justify-between border border-line/45 bg-abyss/80 p-3.5 animate-pulse"
+              >
+                <div className="space-y-2.5">
+                  <div className="h-2.5 w-16 bg-line/40" />
+                  <div className="h-3.5 w-3/4 bg-gold/25" />
+                  <div className="h-2.5 w-full bg-silver-dim/20" />
+                  <div className="h-2.5 w-5/6 bg-silver-dim/15" />
+                </div>
+                <div className="mt-3 flex gap-2 border-t border-line/30 pt-2">
+                  <div className="h-2.5 w-14 bg-line/30" />
+                  <div className="h-2.5 w-14 bg-line/30" />
+                </div>
+              </div>
+            ))
+          : event.actions.map((action, index) => (
+              <button
+                key={action.id}
+                type="button"
+                disabled={isWildcardLoading}
+                onClick={() => onChooseAction(action.id)}
+                className="group flex min-h-[76px] cursor-pointer flex-col justify-between border border-line bg-plum p-3 text-left transition hover:border-gold hover:bg-plum-soft active:translate-y-0.5 disabled:cursor-wait disabled:opacity-55 sm:p-3.5"
+              >
+                <div>
+                  <p className="mb-1 font-pixel text-xs uppercase text-[#B5AA9A] group-hover:text-gold">
+                    OPTION 0{index + 1}
+                  </p>
+                  <p className="font-body text-[15px] font-semibold leading-snug text-gold-bright">
+                    {action.label}
+                  </p>
+                  <p className="mt-1 font-body text-[13px] leading-[1.5] text-[#D6CBB8]">
+                    {action.description}
+                  </p>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-x-2.5 gap-y-1 border-t border-line/50 pt-1.5 font-pixel text-xs">
+                  {renderActionHints(action.delta)}
+                </div>
+              </button>
+            ))}
       </section>
 
       {/* Optional Wildcard custom move */}

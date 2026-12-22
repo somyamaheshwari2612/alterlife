@@ -124,7 +124,10 @@ export interface GameState {
   status: 'playing' | 'ended';
   scenario: ScenarioTemplate;
   setup: PlayerSetupInput;
-  turn: number; // 1..10 while playing
+  actNumber: number; // 1..5
+  maxTurns: number; // 10, 20, 30, 40, 50
+  chapterSummary: string;
+  turn: number; // 1..maxTurns while playing
   resources: Resources;
   progress: number;
   tags: Record<BehaviourTag, number>;
@@ -138,6 +141,7 @@ export interface GameState {
   lastFeedback: TurnFeedback | null;
   criticalTurns: number;
   isStandardScenario: boolean;
+  fallbackReason?: string;
 }
 
 export interface EndingArchetype {
@@ -183,6 +187,13 @@ export interface InstantDemoPreset {
 }
 
 export const TOTAL_TURNS = 10;
+export const MAX_TOTAL_TURNS = 50;
+export const TURNS_PER_ACT = 10;
+
+export function toRomanAct(actNumber: number): string {
+  const map = ['I', 'II', 'III', 'IV', 'V'];
+  return map[Math.max(0, Math.min(map.length - 1, actNumber - 1))];
+}
 
 export const EMOTION_OPTIONS = [
   'Restless',

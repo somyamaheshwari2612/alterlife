@@ -1,5 +1,6 @@
 import {
-  TOTAL_TURNS,
+  MAX_TOTAL_TURNS,
+  TURNS_PER_ACT,
   type BehaviourTag,
   type Difficulty,
   type EmotionAlignment,
@@ -63,21 +64,79 @@ const TAG_LABELS: Record<BehaviourTag, string> = {
   risk: 'Calculated Risk-Taker',
 };
 
+/**
+ * Keeps Turn 1 (hook) and Turn 10 (climax) fixed, and Fisher-Yates shuffles
+ * Turns 2–9 using Math.random() so every new run and replay feels fresh.
+ * Also re-indexes turn numbers and clamps delayed-echo targetTurns forward.
+ */
+function shuffleMiddleEvents(scenario: ScenarioTemplate): ScenarioTemplate {
+  if (scenario.events.length <= 3) {
+    return scenario;
+  }
+
+  const first = scenario.events[0];
+  const last = scenario.events[scenario.events.length - 1];
+  const middle = [...scenario.events.slice(1, -1)];
+
+  for (let i = middle.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = middle[i];
+    middle[i] = middle[j];
+    middle[j] = temp;
+  }
+
+  const reordered = [first, ...middle, last].map((event, idx) => {
+    const turnNumber = idx + 1;
+    const remappedActions = event.actions.map((action) => {
+      if (!action.delayedEffect) return action;
+      const offset = Math.max(
+        1,
+        Math.min(2, action.delayedEffect.targetTurn - event.turn),
+      );
+      return {
+        ...action,
+        delayedEffect: {
+          ...action.delayedEffect,
+          targetTurn: Math.min(TURNS_PER_ACT, turnNumber + offset),
+        },
+      };
+    }) as typeof event.actions;
+
+    return {
+      ...event,
+      turn: turnNumber,
+      actions: remappedActions,
+    };
+  });
+
+  return {
+    ...scenario,
+    events: reordered,
+  };
+}
+
 export function createInitialGameState(
   scenario: ScenarioTemplate,
   setup: PlayerSetupInput,
   isStandardScenario = true,
+  fallbackReason?: string,
 ): GameState {
   const offset = getDifficultyStartOffset(setup.difficulty);
+  const shuffledScenario = shuffleMiddleEvents(scenario);
   return {
     status: 'playing',
-    scenario,
+    scenario: shuffledScenario,
     setup,
+    actNumber: 1,
+    maxTurns: TURNS_PER_ACT,
+    chapterSummary: '',
     turn: 1,
     resources: {
-      time: clampResource(scenario.startingResources.time + offset),
-      energy: clampResource(scenario.startingResources.energy + offset),
-      stability: clampResource(scenario.startingResources.stability + offset),
+      time: clampResource(shuffledScenario.startingResources.time + offset),
+      energy: clampResource(shuffledScenario.startingResources.energy + offset),
+      stability: clampResource(
+        shuffledScenario.startingResources.stability + offset,
+      ),
     },
     progress: 0,
     tags: {
@@ -96,15 +155,21 @@ export function createInitialGameState(
     lastFeedback: null,
     criticalTurns: 0,
     isStandardScenario,
+    fallbackReason,
   };
 }
 
 export function getCurrentEvent(state: GameState): ScenarioEvent {
-  const index = Math.max(
-    0,
-    Math.min(state.scenario.events.length - 1, state.turn - 1),
-  );
-  return state.scenario.events[index];
+  const len = state.scenario.events.length;
+  const localIndex = ((state.turn - 1) % len + len) % len;
+  const base = state.scenario.events[localIndex];
+  if (base.turn === state.turn) {
+    return base;
+  }
+  return {
+    ...base,
+    turn: state.turn,
+  };
 }
 
 export function getDominantTag(
@@ -145,14 +210,25 @@ export function applyAction(state: GameState, actionId: string): GameState {
   let nextStability = clampResource(
     state.resources.stability + appliedDelta.stability,
   );
-  let nextProgress = Math.max(0, state.progress + action.progressDelta);
+
+  // Depleted resource penalty: if TIME or ENERGY is 0, halve positive progress gain
+  const wasOrIsDepleted =
+    state.resources.time === 0 ||
+    state.resources.energy === 0 ||
+    nextTime === 0 ||
+    nextEnergy === 0;
+  const effectiveProgressDelta =
+    wasOrIsDepleted && action.progressDelta > 0
+      ? Math.max(1, Math.round(action.progressDelta * 0.5))
+      : action.progressDelta;
+  let nextProgress = Math.max(0, state.progress + effectiveProgressDelta);
 
   // Queue any delayed echo attached to this action
   let nextPendingEchoes = [...state.pendingEchoes];
   let queuedEcho: QueuedEcho | null = null;
   if (action.delayedEffect) {
     const safeTargetTurn = Math.min(
-      TOTAL_TURNS,
+      state.maxTurns,
       Math.max(state.turn + 1, action.delayedEffect.targetTurn),
     );
     queuedEcho = {
@@ -168,8 +244,8 @@ export function applyAction(state: GameState, actionId: string): GameState {
     nextPendingEchoes.push(queuedEcho);
   }
 
-  const isFinalTurn = state.turn >= TOTAL_TURNS;
-  const nextTurn = isFinalTurn ? TOTAL_TURNS : state.turn + 1;
+  const isFinalTurn = state.turn >= state.maxTurns;
+  const nextTurn = isFinalTurn ? state.maxTurns : state.turn + 1;
 
   // Trigger any echoes due on the turn we are entering (or flush remaining on final turn)
   const triggeredEchoes: TriggeredEcho[] = [];
@@ -190,7 +266,7 @@ export function applyAction(state: GameState, actionId: string): GameState {
         id: echo.id,
         sourceTurn: echo.sourceTurn,
         sourceActionLabel: echo.sourceActionLabel,
-        triggeredTurn: isFinalTurn ? TOTAL_TURNS : nextTurn,
+        triggeredTurn: isFinalTurn ? state.maxTurns : nextTurn,
         label: echo.label,
         message: echo.message,
         appliedDelta: echoDelta,
@@ -205,6 +281,11 @@ export function applyAction(state: GameState, actionId: string): GameState {
   // Critical-state rule: hitting 0 does NOT abruptly end the run before Turn 10.
   // Instead, it logs a critical warning and causes mild spillover pressure.
   const criticalWarnings: string[] = [];
+  if (wasOrIsDepleted && action.progressDelta > 0) {
+    criticalWarnings.push(
+      `Running on empty: progress halved (+${effectiveProgressDelta} instead of +${action.progressDelta}) while TIME or ENERGY is 0.`,
+    );
+  }
   if (nextTime === 0) {
     criticalWarnings.push('TIME depleted: rushing costs stability (-4).');
     nextStability = clampResource(nextStability - 4);
@@ -262,7 +343,7 @@ export function applyAction(state: GameState, actionId: string): GameState {
 
   const endingSnapshot: EmotionalSnapshot | null = isFinalTurn
     ? {
-        turn: TOTAL_TURNS,
+        turn: state.maxTurns,
         score: nextEmotionScore,
         label: scoreToEmotionLabel(nextEmotionScore),
       }
@@ -274,7 +355,7 @@ export function applyAction(state: GameState, actionId: string): GameState {
     actionId: action.id,
     actionLabel: action.label,
     appliedDelta,
-    progressDelta: action.progressDelta,
+    progressDelta: effectiveProgressDelta,
     resourcesAfter: nextResources,
     progressAfter: nextProgress,
     emotionScoreAfter: nextEmotionScore,
@@ -298,7 +379,7 @@ export function applyAction(state: GameState, actionId: string): GameState {
       actionLabel: action.label,
       outcomeText: action.outcomeText,
       appliedDelta,
-      progressDelta: action.progressDelta,
+      progressDelta: effectiveProgressDelta,
       criticalWarnings,
       queuedEcho,
       triggeredEchoes,
@@ -335,10 +416,20 @@ export function applyWildcardAction(
   let nextStability = clampResource(
     state.resources.stability + appliedDelta.stability,
   );
-  let nextProgress = Math.max(0, state.progress + outcome.progressDelta);
 
-  const isFinalTurn = state.turn >= TOTAL_TURNS;
-  const nextTurn = isFinalTurn ? TOTAL_TURNS : state.turn + 1;
+  const wasOrIsDepleted =
+    state.resources.time === 0 ||
+    state.resources.energy === 0 ||
+    nextTime === 0 ||
+    nextEnergy === 0;
+  const effectiveProgressDelta =
+    wasOrIsDepleted && outcome.progressDelta > 0
+      ? Math.max(1, Math.round(outcome.progressDelta * 0.5))
+      : outcome.progressDelta;
+  let nextProgress = Math.max(0, state.progress + effectiveProgressDelta);
+
+  const isFinalTurn = state.turn >= state.maxTurns;
+  const nextTurn = isFinalTurn ? state.maxTurns : state.turn + 1;
 
   const triggeredEchoes: TriggeredEcho[] = [];
   const stillPending: QueuedEcho[] = [];
@@ -357,7 +448,7 @@ export function applyWildcardAction(
         id: echo.id,
         sourceTurn: echo.sourceTurn,
         sourceActionLabel: echo.sourceActionLabel,
-        triggeredTurn: isFinalTurn ? TOTAL_TURNS : nextTurn,
+        triggeredTurn: isFinalTurn ? state.maxTurns : nextTurn,
         label: echo.label,
         message: echo.message,
         appliedDelta: echoDelta,
@@ -369,6 +460,11 @@ export function applyWildcardAction(
   }
 
   const criticalWarnings: string[] = [];
+  if (wasOrIsDepleted && outcome.progressDelta > 0) {
+    criticalWarnings.push(
+      `Running on empty: progress halved (+${effectiveProgressDelta} instead of +${outcome.progressDelta}) while TIME or ENERGY is 0.`,
+    );
+  }
   if (nextTime === 0) {
     criticalWarnings.push('TIME depleted: rushing costs stability (-4).');
     nextStability = clampResource(nextStability - 4);
@@ -413,7 +509,7 @@ export function applyWildcardAction(
 
   const endingSnapshot: EmotionalSnapshot | null = isFinalTurn
     ? {
-        turn: TOTAL_TURNS,
+        turn: state.maxTurns,
         score: nextEmotionScore,
         label: scoreToEmotionLabel(nextEmotionScore),
       }
@@ -440,7 +536,7 @@ export function applyWildcardAction(
         actionId: `wildcard-t${state.turn}`,
         actionLabel: label,
         appliedDelta,
-        progressDelta: outcome.progressDelta,
+        progressDelta: effectiveProgressDelta,
         resourcesAfter: nextResources,
         progressAfter: nextProgress,
         emotionScoreAfter: nextEmotionScore,
@@ -451,7 +547,7 @@ export function applyWildcardAction(
       actionLabel: label,
       outcomeText: outcome.outcomeText,
       appliedDelta,
-      progressDelta: outcome.progressDelta,
+      progressDelta: effectiveProgressDelta,
       criticalWarnings,
       queuedEcho: null,
       triggeredEchoes,
@@ -561,7 +657,7 @@ function buildEmotionalJourney(state: GameState) {
     label: scoreToEmotionLabel(startScore),
   };
   const finish: EmotionalSnapshot = state.endingSnapshot ?? {
-    turn: TOTAL_TURNS,
+    turn: state.maxTurns,
     score: state.emotionScore,
     label: scoreToEmotionLabel(state.emotionScore),
   };
@@ -590,6 +686,90 @@ function buildEmotionalJourney(state: GameState) {
     alignment,
     alignmentLabel,
     reflection,
+  };
+}
+
+/**
+ * Resource-awareness guard for local/fallback descriptions so the text
+ * never says "you have no energy" / "exhausted" / "out of time" when the
+ * matching stat is actually healthy (>= 45).
+ */
+export function adjustDescriptionForResources(
+  description: string,
+  resources: Resources,
+): string {
+  let out = description;
+  if (resources.energy >= 45) {
+    out = out
+      .replace(/running on fumes/gi, 'keeping a steady pace')
+      .replace(/completely drained|no energy left|zero energy/gi, 'still holding decent energy')
+      .replace(/your sleep schedule is hanging by a thread/gi, 'your schedule is getting busy, though you still have solid stamina')
+      .replace(/feels like lifting wet concrete/gi, 'feels a bit repetitive, though you still have fuel left');
+  }
+  if (resources.time >= 45) {
+    out = out
+      .replace(/out of time|clock hits zero|no time left/gi, 'the window is moving, though you still have breathing room')
+      .replace(/zero chance you finish everything tonight/gi, 'you have real work ahead, though the clock is still on your side');
+  }
+  return out;
+}
+
+export function continueToNextAct(state: GameState): GameState {
+  if (state.maxTurns >= MAX_TOTAL_TURNS) {
+    return state;
+  }
+
+  const summary = buildRunSummary(state);
+  const nextAct = Math.min(5, state.actNumber + 1);
+  const nextMaxTurns = Math.min(MAX_TOTAL_TURNS, state.maxTurns + TURNS_PER_ACT);
+  const nextTurn = state.maxTurns + 1;
+
+  const actNote = `Act ${state.actNumber} ended as "${summary.ending.title}" (${summary.progressPercent}% progress, ${summary.emotionalJourney.finish.label}, T:${state.resources.time} E:${state.resources.energy} S:${state.resources.stability}).`;
+  const nextChapterSummary = state.chapterSummary
+    ? `${state.chapterSummary} ${actNote}`.slice(-1000)
+    : actNote;
+
+  // Fresh New Day refill:
+  // TIME and ENERGY reset to a healthy random range above 50 (55–90).
+  // STABILITY carries over mostly as-is with a small boost (+5 to +15).
+  const freshTime = Math.floor(55 + Math.random() * 36); // 55..90
+  const freshEnergy = Math.floor(55 + Math.random() * 36); // 55..90
+  const stabilityBoost = Math.floor(5 + Math.random() * 11); // +5..+15
+  const nextResources: Resources = {
+    time: clampResource(freshTime),
+    energy: clampResource(freshEnergy),
+    stability: clampResource(state.resources.stability + stabilityBoost),
+  };
+
+  // Freshly shuffle whole middle events (never shuffling actions inside an event)
+  const reshuffled = shuffleMiddleEvents(state.scenario);
+
+  return {
+    ...state,
+    status: 'playing',
+    actNumber: nextAct,
+    maxTurns: nextMaxTurns,
+    chapterSummary: nextChapterSummary,
+    turn: nextTurn,
+    resources: nextResources,
+    scenario: {
+      ...reshuffled,
+      intendedProgress: reshuffled.intendedProgress + 100,
+    },
+    lastFeedback: {
+      turn: state.maxTurns,
+      actionLabel: `Day ${nextAct} · Same Story`,
+      outcomeText: `New day, clean slate. Time refreshed to ${nextResources.time}, Energy to ${nextResources.energy}, and Stability steadied (+${stabilityBoost}).`,
+      appliedDelta: {
+        time: nextResources.time - state.resources.time,
+        energy: nextResources.energy - state.resources.energy,
+        stability: nextResources.stability - state.resources.stability,
+      },
+      progressDelta: 0,
+      criticalWarnings: [],
+      queuedEcho: null,
+      triggeredEchoes: [],
+    },
   };
 }
 

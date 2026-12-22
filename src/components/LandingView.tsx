@@ -8,6 +8,8 @@ import {
   type PlayerSetupInput,
 } from '../types/game';
 import { GothicBackdrop } from './GothicBackdrop';
+import { GothicLoader } from './GothicLoader';
+import { GothicSelect } from './GothicSelect';
 
 interface LandingViewProps {
   onStart: (input: PlayerSetupInput) => void;
@@ -64,7 +66,7 @@ export function LandingView({
     <main className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
       <GothicBackdrop />
 
-      <div className="relative z-10 flex w-full max-w-3xl flex-col items-center text-center">
+      <div className="pointer-events-none relative z-20 flex w-full max-w-2xl flex-col items-center text-center">
         {/* Eyebrow */}
         <p className="mb-3 font-pixel text-xs uppercase tracking-[0.22em] text-gold/90 sm:text-[13px]">
           Larpathon · 10-Turn Interactive Simulation
@@ -88,7 +90,7 @@ export function LandingView({
         </p>
 
         {/* Open centered form */}
-        <form onSubmit={handleSubmit} className="w-full space-y-5">
+        <form onSubmit={handleSubmit} className="pointer-events-auto w-full space-y-5">
           {/* Sleek translucent obsidian input plaque */}
           <div className="space-y-3">
             <textarea
@@ -119,36 +121,28 @@ export function LandingView({
 
           {/* Minimal inline selectors */}
           <div className="flex flex-col items-center justify-center gap-3 pt-1 sm:flex-row sm:flex-wrap sm:gap-5">
-            <div className="flex items-center gap-2">
-              <select
-                aria-label="Feeling now"
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <GothicSelect
+                label="Feeling now"
                 value={currentEmotion}
-                onChange={(e) => setCurrentEmotion(e.target.value)}
+                options={EMOTION_OPTIONS}
+                onChange={setCurrentEmotion}
                 disabled={isLoading}
-                className="cursor-pointer border-b border-line bg-transparent px-1 py-1 font-body text-[13px] font-medium text-[#E6DCC8] transition focus:border-gold focus:outline-none"
-              >
-                {EMOTION_OPTIONS.map((emotion) => (
-                  <option key={emotion} value={emotion} className="bg-abyss text-[#E6DCC8]">
-                    {emotion}
-                  </option>
-                ))}
-              </select>
+                accent="parchment"
+                allowCustom
+              />
               <span className="text-[13px] text-gold" aria-hidden="true">
                 →
               </span>
-              <select
-                aria-label="Want to feel"
+              <GothicSelect
+                label="Want to feel"
                 value={desiredEmotion}
-                onChange={(e) => setDesiredEmotion(e.target.value)}
+                options={EMOTION_OPTIONS}
+                onChange={setDesiredEmotion}
                 disabled={isLoading}
-                className="cursor-pointer border-b border-line bg-transparent px-1 py-1 font-body text-[13px] font-medium text-gold-bright transition focus:border-gold focus:outline-none"
-              >
-                {EMOTION_OPTIONS.map((emotion) => (
-                  <option key={emotion} value={emotion} className="bg-abyss text-[#E6DCC8]">
-                    {emotion}
-                  </option>
-                ))}
-              </select>
+                accent="gold"
+                allowCustom
+              />
             </div>
 
             <span className="hidden h-4 w-px bg-line/60 sm:inline-block" />
@@ -176,24 +170,28 @@ export function LandingView({
             </div>
           </div>
 
-          {/* Refined molten-gold bordered CTA with crimson-gold hover glow */}
+          {/* Refined molten-gold bordered CTA with custom Gothic loading state */}
           <div className="flex flex-col items-center gap-2 pt-2">
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="min-h-[48px] w-full cursor-pointer border-2 border-gold bg-abyss/90 px-9 py-3 font-heading text-[13px] font-semibold uppercase tracking-[0.18em] text-gold-bright shadow-[0_0_24px_rgba(212,175,90,0.16)] transition duration-300 hover:border-gold-bright hover:bg-crimson/25 hover:text-silver hover:shadow-[0_0_28px_rgba(201,42,53,0.4),0_0_14px_rgba(212,175,90,0.35)] disabled:cursor-wait disabled:opacity-70 sm:w-auto sm:text-sm"
-            >
-              {isLoading ? 'Weaving your story...' : 'Begin simulation →'}
-            </button>
+            {isLoading ? (
+              <GothicLoader />
+            ) : (
+              <>
+                <button
+                  type="submit"
+                  className="min-h-[48px] w-full cursor-pointer border-2 border-gold bg-abyss/90 px-9 py-3 font-heading text-[13px] font-semibold uppercase tracking-[0.18em] text-gold-bright shadow-[0_0_24px_rgba(212,175,90,0.16)] transition duration-300 hover:border-gold-bright hover:bg-crimson/25 hover:text-silver hover:shadow-[0_0_28px_rgba(201,42,53,0.4),0_0_14px_rgba(212,175,90,0.35)] sm:w-auto sm:text-sm"
+                >
+                  Begin simulation →
+                </button>
 
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={handleQuickDemo}
-              className="cursor-pointer py-1 font-pixel text-[13px] tracking-wide text-[#B5AA9A] underline decoration-line/60 underline-offset-4 transition hover:text-gold-bright hover:decoration-gold"
-            >
-              Skip setup · instant demo
-            </button>
+                <button
+                  type="button"
+                  onClick={handleQuickDemo}
+                  className="cursor-pointer py-1 font-pixel text-[13px] tracking-wide text-[#B5AA9A] underline decoration-line/60 underline-offset-4 transition hover:text-gold-bright hover:decoration-gold"
+                >
+                  Skip setup · instant demo
+                </button>
+              </>
+            )}
           </div>
         </form>
 

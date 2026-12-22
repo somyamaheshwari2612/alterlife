@@ -33,6 +33,36 @@ body {
   background-color: var(--color-void);
 }
 
+/* Custom Gothic obsidian & antique-bronze scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #6e5528 #0e0a0b;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #0e0a0b;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #6e5528;
+  border-radius: 3px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #d4af5a;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 .pixel-border {
   box-shadow:
     0 0 0 2px #090708,
@@ -260,6 +290,94 @@ body {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ctext x='2' y='22' font-size='22'%3E%F0%9F%91%8B%3C/text%3E%3C/svg%3E") 10 4, grabbing;
 }
 
+@keyframes hourglass-flip {
+  0%,
+  78% {
+    transform: rotate(0deg);
+  }
+  90% {
+    transform: rotate(180deg);
+  }
+  90.01%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes hourglass-top-sand {
+  0% {
+    transform: scaleY(1);
+    opacity: 0.9;
+  }
+  74% {
+    transform: scaleY(0);
+    opacity: 0.9;
+  }
+  78%,
+  90% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  90.01%,
+  100% {
+    transform: scaleY(1);
+    opacity: 0.9;
+  }
+}
+
+@keyframes hourglass-bottom-sand {
+  0% {
+    transform: scaleY(0);
+    opacity: 0.85;
+  }
+  74%,
+  90% {
+    transform: scaleY(1);
+    opacity: 0.85;
+  }
+  90.01%,
+  100% {
+    transform: scaleY(0);
+    opacity: 0.85;
+  }
+}
+
+@keyframes hourglass-stream {
+  0%,
+  74% {
+    opacity: 0.9;
+  }
+  78%,
+  90% {
+    opacity: 0;
+  }
+  90.01%,
+  100% {
+    opacity: 0.9;
+  }
+}
+
+.anim-hourglass-flip {
+  transform-origin: center center;
+  animation: hourglass-flip 8s ease-in-out infinite;
+}
+
+.anim-hourglass-top {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: hourglass-top-sand 8s ease-in-out infinite;
+}
+
+.anim-hourglass-bottom {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: hourglass-bottom-sand 8s ease-in-out infinite;
+}
+
+.anim-hourglass-stream {
+  animation: hourglass-stream 8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-cloud-slow,
   .anim-cloud-fast,
@@ -272,6 +390,10 @@ body {
   .anim-hero-face,
   .anim-hero-face-slow,
   .anim-hero-flick,
+  .anim-hourglass-flip,
+  .anim-hourglass-top,
+  .anim-hourglass-bottom,
+  .anim-hourglass-stream,
   .anim-mote,
   .anim-bird {
     animation: none;

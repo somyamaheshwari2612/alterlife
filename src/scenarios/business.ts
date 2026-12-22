@@ -5,7 +5,7 @@ export const businessScenario: ScenarioTemplate = {
   category: 'business',
   title: 'The Empty Storefront',
   introLine:
-    'Your project is live, the neon sign is humming, and the traffic counter has barely moved past zero.',
+    'Your project is live, the analytics tab is open, and the visitor count is aggressively hovering near zero.',
   objectiveLabel: 'Traction & First Users',
   intendedProgress: 100,
   startingResources: {
@@ -18,15 +18,15 @@ export const businessScenario: ScenarioTemplate = {
       turn: 1,
       title: 'A Quiet Launch',
       description:
-        'You shipped overnight and refreshed the analytics tab six times. Twelve pageviews — nine of them are yours.',
+        'You shipped at 3 AM and refreshed the analytics tab six times. Twelve pageviews total, and nine of them are yours.',
       actions: [
         {
           id: 't1-direct-dm',
           label: 'DM 10 potential users personally',
           description:
-            'Send short, specific notes asking what actually frustrates them.',
+            'Send short, specific notes asking what actually annoys them.',
           outcomeText:
-            'Slow and slightly nerve-wracking, but three people actually reply with real questions.',
+            'Lowkey awkward to send those DMs, but three people actually replied with legit questions.',
           delta: { time: -8, energy: -6, stability: 4 },
           progressDelta: 12,
           tags: { risk: 1, boundary: 1 },
@@ -34,18 +34,18 @@ export const businessScenario: ScenarioTemplate = {
             targetTurn: 3,
             label: 'Warm replies',
             message:
-              'From Turn 1: One of the strangers you DMed tried your link and shared feedback.',
+              'From Turn 1: One of the strangers you DMed tried your link and sent real feedback.',
             delta: { stability: 6 },
             progressDelta: 8,
           },
         },
         {
           id: 't1-polish-ui',
-          label: 'Spend hours tweaking the landing page',
+          label: 'Tweak the landing page for hours',
           description:
-            'Adjust fonts, gradients, and button copy until it feels safer to share.',
+            'Adjust fonts, spacing, and button copy until it feels safer to post.',
           outcomeText:
-            'The page looks sharper, though nobody new has seen it yet.',
+            'The page looks way cleaner. Still, zero new humans have seen it.',
           delta: { time: -10, energy: -5, stability: -2 },
           progressDelta: 4,
           tags: { avoidance: 1, grind: 1 },
@@ -56,7 +56,7 @@ export const businessScenario: ScenarioTemplate = {
           description:
             'Recover from the launch sprint before making any loud moves.',
           outcomeText:
-            'Your shoulders drop. The silence is still there, but you feel sharper for tomorrow.',
+            'Your shoulders finally drop. The launch is still quiet, but your brain actually works tomorrow.',
           delta: { time: -6, energy: 12, stability: 8 },
           progressDelta: 0,
           tags: { boundary: 1 },
@@ -67,26 +67,26 @@ export const businessScenario: ScenarioTemplate = {
       turn: 2,
       title: 'The Algorithm Shrug',
       description:
-        'Your launch post stalls at four likes. Meanwhile, a flashy clone of a similar idea is trending in your feed.',
+        'Your launch post stalls at four likes. Meanwhile, a random clone of a similar idea is blowing up on your feed.',
       actions: [
         {
           id: 't2-ship-thread',
           label: 'Post a raw build-in-public story',
           description:
-            'Share the honest problem and what broke while building it.',
+            'Share the actual problem and what broke while building it.',
           outcomeText:
-            'A few builders bookmark it and comment on your honesty. Not viral, but alive.',
+            'A few builders bookmark it and comment on the honesty. Not viral, definitely alive.',
           delta: { time: -8, energy: -4, stability: 2 },
           progressDelta: 10,
           tags: { risk: 1 },
         },
         {
           id: 't2-doomscroll',
-          label: 'Study the trending competitor all evening',
+          label: 'Stalk the trending competitor all evening',
           description:
             'Compare every feature, headline, and comment on their thread.',
           outcomeText:
-            'You spot two positioning gaps, but comparison drains your momentum.',
+            'You spot two positioning gaps, and comparison immediately tanks your mood.',
           delta: { time: -10, energy: -8, stability: -8 },
           progressDelta: 6,
           tags: { avoidance: 1 },
@@ -95,9 +95,9 @@ export const businessScenario: ScenarioTemplate = {
           id: 't2-pick-niche',
           label: 'Write down one concrete audience',
           description:
-            'Stop pitching "everyone" and define the exact person who needs this.',
+            'Stop pitching everyone and name the exact person who needs this.',
           outcomeText:
-            'Cutting half the imagined audience makes the next step suddenly obvious.',
+            'Cutting half the imaginary audience makes the next move weirdly obvious.',
           delta: { time: -6, energy: -3, stability: 6 },
           progressDelta: 9,
           tags: { boundary: 1 },
@@ -108,37 +108,37 @@ export const businessScenario: ScenarioTemplate = {
       turn: 3,
       title: 'The Harsh Comment',
       description:
-        'A stranger leaves a blunt comment: "Why would anyone use this over a spreadsheet?" Your pulse spikes.',
+        'A stranger leaves a blunt reply: "Why would anyone use this over a spreadsheet?" Your ego takes a direct hit.',
       actions: [
         {
           id: 't3-ask-follow',
           label: 'Thank them and ask what they use now',
           description:
-            'Treat the sting as data instead of a verdict on your ability.',
+            'Treat the sting as data instead of a personal attack.',
           outcomeText:
-            'They soften immediately and describe the exact awkward step spreadsheets break on.',
+            'They chill out immediately and explain the exact messy step spreadsheets break on.',
           delta: { time: -5, energy: -4, stability: 6 },
           progressDelta: 12,
           tags: { boundary: 1, risk: 1 },
         },
         {
           id: 't3-defend',
-          label: 'Reply with a long list of features',
+          label: 'Reply with a giant feature list',
           description:
-            'Explain why they misunderstood the vision and prove it works.',
+            'Explain why they missed the point and prove it works.',
           outcomeText:
-            'You feel briefly justified, then realize the thread just got tense and quieter.',
+            'Feels good for ten seconds. Then the thread just gets awkward and dies.',
           delta: { time: -8, energy: -8, stability: -6 },
           progressDelta: 2,
           tags: { grind: 1 },
         },
         {
           id: 't3-rebuild-core',
-          label: 'Quietly cut the fluff and simplify',
+          label: 'Cut the fluff and simplify',
           description:
-            'Remove two confusing steps so the value lands in ten seconds.',
+            'Delete two confusing steps so the point lands in ten seconds.',
           outcomeText:
-            'Less surface area, fewer excuses. You feel back in control of the craft.',
+            'Less clutter, fewer excuses. You feel back in charge of the build.',
           delta: { time: -10, energy: -9, stability: 2 },
           progressDelta: 11,
           tags: { grind: 1 },
@@ -149,15 +149,15 @@ export const businessScenario: ScenarioTemplate = {
       turn: 4,
       title: 'A Distracting Shortcut',
       description:
-        'Someone offers to "boost" your project with paid directory blasts for a quick chunk of your budget and time.',
+        'Someone offers to boost your project with spammy directory blasts for a quick chunk of your budget and time.',
       actions: [
         {
           id: 't4-decline',
-          label: 'Pass and stay manual',
+          label: 'Skip it and stay manual',
           description:
-            'Keep conversations human even if the graph climbs slower.',
+            'Keep conversations real even if the graph climbs slower.',
           outcomeText:
-            'No fake spike today, but every visitor you earn from here actually cares.',
+            'No fake spike today, but every person who clicks actually cares.',
           delta: { time: -4, energy: -2, stability: 5 },
           progressDelta: 6,
           tags: { boundary: 1 },
@@ -168,7 +168,7 @@ export const businessScenario: ScenarioTemplate = {
           description:
             'Skip the blast and write a tailored post for one relevant group.',
           outcomeText:
-            'Moderators keep it up and a trickle of curious clicks starts arriving.',
+            'Mods leave it up and a real trickle of curious clicks rolls in.',
           delta: { time: -8, energy: -5, stability: 0 },
           progressDelta: 13,
           tags: { risk: 1 },
@@ -176,7 +176,7 @@ export const businessScenario: ScenarioTemplate = {
             targetTurn: 6,
             label: 'Community callback',
             message:
-              'From Turn 4: Someone from that niche community linked your tool in a group chat.',
+              'From Turn 4: Someone from that niche group dropped your link in a group chat.',
             delta: { stability: 5 },
             progressDelta: 10,
           },
@@ -185,9 +185,9 @@ export const businessScenario: ScenarioTemplate = {
           id: 't4-mass-submit',
           label: 'Submit everywhere in a late-night sprint',
           description:
-            'Fill out 15 directories back-to-back to force the numbers up.',
+            'Fill out 15 directories back to back to force the numbers up.',
           outcomeText:
-            'The traffic bar twitches, then drops flat. Your eyes burn.',
+            'Traffic twitches for five minutes, then flatlines. Your eyes burn.',
           delta: { time: -12, energy: -12, stability: -5 },
           progressDelta: 7,
           tags: { grind: 1, risk: 1 },
@@ -196,17 +196,17 @@ export const businessScenario: ScenarioTemplate = {
     },
     {
       turn: 5,
-      title: 'Midpoint Check-In',
+      title: 'Midpoint Reality Check',
       description:
-        'Halfway through the sprint. A friend asks honestly: "If nobody pays next month, will you still keep going?"',
+        'Halfway through the sprint. A friend asks straight up: "If nobody pays next month, are you still doing this?"',
       actions: [
         {
           id: 't5-commit-small',
-          label: 'Define a realistic 30-day milestone',
+          label: 'Pick a realistic 30-day target',
           description:
-            'Replace vague ambition with five real active users as the target.',
+            'Swap vague hype for five actual active users.',
           outcomeText:
-            'The fog clears. You know what counts as progress without burning down the house.',
+            'Way clearer. You know what counts as a win without frying yourself.',
           delta: { time: -5, energy: 4, stability: 9 },
           progressDelta: 8,
           tags: { boundary: 1 },
@@ -215,9 +215,9 @@ export const businessScenario: ScenarioTemplate = {
           id: 't5-double-down',
           label: 'Go all-in on a feature marathon',
           description:
-            'Cancel weekend plans and build the v2 you have been imagining.',
+            'Cancel weekend plans and build the v2 living in your head.',
           outcomeText:
-            'You crank out impressive code, though you haven’t spoken to a user all day.',
+            'You ship a ton of code, and somehow still have not talked to a user all day.',
           delta: { time: -12, energy: -14, stability: -6 },
           progressDelta: 11,
           tags: { grind: 1 },
@@ -225,17 +225,17 @@ export const businessScenario: ScenarioTemplate = {
             targetTurn: 7,
             label: 'Sprint hangover',
             message:
-              'From Turn 5: The feature marathon caught up with you — lingering fatigue hits.',
+              'From Turn 5: That feature marathon finally caught up. Brain fog hits hard.',
             delta: { energy: -6, stability: -4 },
           },
         },
         {
           id: 't5-ask-demo',
-          label: 'Invite two people to live screen-share',
+          label: 'Get two people on a quick screen-share',
           description:
-            'Watch where they actually hesitate instead of guessing.',
+            'Watch where they actually get confused instead of guessing.',
           outcomeText:
-            'Awkward for five minutes, priceless for the next fifty.',
+            'Super awkward for five minutes, genuinely priceless for the next fifty.',
           delta: { time: -7, energy: -6, stability: 4 },
           progressDelta: 15,
           tags: { risk: 1 },
@@ -244,39 +244,39 @@ export const businessScenario: ScenarioTemplate = {
     },
     {
       turn: 6,
-      title: 'The Unexpected Request',
+      title: 'The Weird Request',
       description:
-        'An early visitor emails asking for a specific workflow that only partially matches what you built.',
+        'An early visitor emails asking for a specific workflow that only half matches what you built.',
       actions: [
         {
           id: 't6-tailor-pilot',
           label: 'Build a tiny pilot just for them',
           description:
-            'Trade breadth for one deeply satisfied real user.',
+            'Trade broad appeal for one genuinely obsessed user.',
           outcomeText:
-            'They reply within an hour: "This actually saved me time today."',
+            'They reply in an hour: "This actually saved me time today."',
           delta: { time: -10, energy: -8, stability: 5 },
           progressDelta: 16,
           tags: { risk: 1, grind: 1 },
         },
         {
           id: 't6-say-no',
-          label: 'Politely keep the scope tight',
+          label: 'Keep the scope tight politely',
           description:
-            'Tell them what you focus on and offer a simple workaround.',
+            'Explain what you focus on and offer a simple workaround.',
           outcomeText:
-            'You protect your roadmap and avoid turning the product into a patchwork.',
+            'Your roadmap stays clean instead of turning into a franken-app.',
           delta: { time: -4, energy: 3, stability: 6 },
           progressDelta: 7,
           tags: { boundary: 1 },
         },
         {
           id: 't6-defer',
-          label: 'Add it to the backlog and pause',
+          label: 'Drop it in the backlog and pause',
           description:
             'Avoid promising anything until you feel more confident.',
           outcomeText:
-            'Safe, quiet, and slightly stalled. The thread goes cold.',
+            'Safe, quiet, and slightly stalled. The email thread goes cold.',
           delta: { time: -5, energy: 4, stability: -3 },
           progressDelta: 1,
           tags: { avoidance: 1 },
@@ -285,39 +285,39 @@ export const businessScenario: ScenarioTemplate = {
     },
     {
       turn: 7,
-      title: 'Energy Dip',
+      title: 'Energy Crash',
       description:
-        'The novelty has worn off. Every bug looks bigger than it is, and your sleep schedule is starting to fray.',
+        'The launch high is completely gone. Every tiny bug looks huge, and your sleep schedule is hanging by a thread.',
       actions: [
         {
           id: 't7-rest-hard',
           label: 'Take a real half-day offline',
           description:
-            'Step away from notifications and let your brain reset.',
+            'Mute notifications and let your brain actually reset.',
           outcomeText:
-            'You come back remembering why you cared about this problem in the first place.',
+            'You come back remembering why you even cared about this idea.',
           delta: { time: -8, energy: 16, stability: 10 },
           progressDelta: 2,
           tags: { boundary: 1 },
         },
         {
           id: 't7-caffeine-push',
-          label: 'Power through with late-night outreach',
+          label: 'Power through with late-night cold outreach',
           description:
-            'Ignore the fatigue and send another batch of cold messages.',
+            'Ignore the fatigue and crank out another batch of messages.',
           outcomeText:
-            'You hit your output target, but your tone gets rushed and your nerves fray.',
+            'Output hits the target, though your tone gets snappy and you feel wired.',
           delta: { time: -9, energy: -14, stability: -10 },
           progressDelta: 12,
           tags: { grind: 1 },
         },
         {
           id: 't7-routine',
-          label: 'Cut the day to one high-leverage task',
+          label: 'Pick one high-impact fix and stop',
           description:
-            'Fix the single onboarding snag and stop when it ships.',
+            'Fix the single onboarding snag and call it a day.',
           outcomeText:
-            'Contained, finishable, and surprisingly energizing.',
+            'Small, finishable, and way more energizing than grinding forever.',
           delta: { time: -6, energy: 2, stability: 6 },
           progressDelta: 9,
           tags: { boundary: 1 },
@@ -326,28 +326,28 @@ export const businessScenario: ScenarioTemplate = {
     },
     {
       turn: 8,
-      title: 'A Live Signal',
+      title: 'First Real Pull',
       description:
-        'One user asks how to invite a teammate — the first real sign of organic pull since launch day.',
+        'A user asks how to invite a teammate. That is the first organic sign of life since launch day.',
       actions: [
         {
           id: 't8-concierge',
-          label: 'Onboard them personally in 15 minutes',
+          label: 'Set them up personally in 15 minutes',
           description:
-            'Set up their workspace by hand and ask what surprised them.',
+            'Onboard them by hand and ask what surprised them.',
           outcomeText:
-            'They invite two teammates before dinner. Your chart finally tilts upward.',
+            'They invite two teammates before dinner. Your chart finally points up.',
           delta: { time: -9, energy: -7, stability: 7 },
           progressDelta: 18,
           tags: { risk: 1 },
         },
         {
           id: 't8-document',
-          label: 'Write a clean quick-start guide',
+          label: 'Write a quick-start guide',
           description:
-            'Make it repeatable for whoever arrives next.',
+            'Make it repeatable for whoever shows up next.',
           outcomeText:
-            'Slower glow, stronger foundation. Fewer future support headaches.',
+            'Less hype today, fewer headaches next week.',
           delta: { time: -8, energy: -4, stability: 5 },
           progressDelta: 11,
           tags: { boundary: 1 },
@@ -356,9 +356,9 @@ export const businessScenario: ScenarioTemplate = {
           id: 't8-auto-rush',
           label: 'Rush a full team-billing system',
           description:
-            'Try to capture the moment by building big before asking.',
+            'Try to catch the wave by building way too big right now.',
           outcomeText:
-            'Three days of complexity crammed into one night. You feel stretched thin.',
+            'Three days of scope crammed into one night. You are stretched thin.',
           delta: { time: -12, energy: -12, stability: -8 },
           progressDelta: 8,
           tags: { grind: 1, avoidance: 1 },
@@ -367,28 +367,28 @@ export const businessScenario: ScenarioTemplate = {
     },
     {
       turn: 9,
-      title: 'Last Chance Before Showcase',
+      title: 'Last Window',
       description:
-        'You have one clear window to share what you learned before this sprint wraps up.',
+        'You have one clean shot to share what you learned before this sprint wraps up.',
       actions: [
         {
           id: 't9-case-study',
-          label: 'Share a concrete before/after story',
+          label: 'Post a concrete before/after story',
           description:
-            'Turn the real user win into a short, grounded post.',
+            'Show the real user win instead of another vague slogan.',
           outcomeText:
-            'People actually see what it does instead of guessing from a slogan.',
+            'People immediately get what it does without needing to squint.',
           delta: { time: -7, energy: -5, stability: 5 },
           progressDelta: 14,
           tags: { risk: 1 },
         },
         {
           id: 't9-rework-logo',
-          label: 'Rebrand the colors and logo once more',
+          label: 'Rebrand the colors and logo again',
           description:
-            'Make the presentation spotless before anyone judges it.',
+            'Make the deck spotless before anyone judges it.',
           outcomeText:
-            'It looks crisp, though it doesn’t bring a single new conversation.',
+            'Looks crisp. Brings in zero new conversations.',
           delta: { time: -9, energy: -6, stability: -3 },
           progressDelta: 3,
           tags: { avoidance: 1 },
@@ -399,7 +399,7 @@ export const businessScenario: ScenarioTemplate = {
           description:
             'Close the loop with everyone who replied earlier this sprint.',
           outcomeText:
-            'Two silent leads resurface and promise to try it this week.',
+            'Two quiet leads resurface and promise to test it this week.',
           delta: { time: -8, energy: -6, stability: 3 },
           progressDelta: 12,
           tags: { grind: 1, risk: 1 },
@@ -410,37 +410,37 @@ export const businessScenario: ScenarioTemplate = {
       turn: 10,
       title: 'Closing the Tab',
       description:
-        'The sprint clock hits zero. One final decision sets the tone for how you leave this chapter.',
+        'The sprint clock hits zero. One last move decides how you close out this chapter.',
       actions: [
         {
           id: 't10-ship-note',
-          label: 'Send an honest update & keep one habit',
+          label: 'Post an honest update and keep one habit',
           description:
-            'Celebrate what moved, log what failed, and schedule tomorrow lightly.',
+            'Log what worked, skip the drama, and plan tomorrow lightly.',
           outcomeText:
-            'No fireworks required — the storefront is open, and you know how to run it.',
+            'No fireworks needed. The project is actually moving, and you know how to run it.',
           delta: { time: -4, energy: 4, stability: 10 },
           progressDelta: 10,
           tags: { boundary: 1 },
         },
         {
           id: 't10-final-push',
-          label: 'Make one last high-stakes pitch',
+          label: 'Send one last bold pitch',
           description:
-            'Message the dream partner you have been putting off all week.',
+            'Message the dream partner you have been dodging all week.',
           outcomeText:
-            'You leave nothing on the table. Whatever they reply, you took the shot.',
+            'Zero regrets. Whatever they reply, you actually took the shot.',
           delta: { time: -6, energy: -10, stability: -4 },
           progressDelta: 15,
           tags: { risk: 1, grind: 1 },
         },
         {
           id: 't10-step-back',
-          label: 'Archive the dashboard and decompress',
+          label: 'Archive the dashboard and log off',
           description:
-            'Stop watching the counter and let the numbers settle.',
+            'Stop staring at the counter and let the dust settle.',
           outcomeText:
-            'Quiet settles back in — lighter this time, with lessons intact.',
+            'Quiet again, minus the panic. Lessons intact.',
           delta: { time: -2, energy: 10, stability: 8 },
           progressDelta: 2,
           tags: { boundary: 1, avoidance: 1 },

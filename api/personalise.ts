@@ -90,7 +90,10 @@ async function embedText(
 ): Promise<number[] | null> {
   const embedModel = 'gemini-embedding-2';
   const quota = consumeModelQuota(embedModel, estimateTokens(text) + 16);
-  if (!quota.allowed) return null;
+  if (!quota.allowed) {
+    console.error('[personalise] embedding quota blocked:', quota.reason);
+    return null;
+  }
 
   try {
     const res = await fetch(
@@ -107,13 +110,22 @@ async function embedText(
         }),
       },
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      console.error(
+        '[personalise] embedding HTTP error:',
+        res.status,
+        errBody.slice(0, 200),
+      );
+      return null;
+    }
     const data = (await res.json()) as {
       embedding?: { values?: number[] };
     };
     const values = data.embedding?.values;
     return Array.isArray(values) && values.length > 0 ? values : null;
-  } catch {
+  } catch (err) {
+    console.error('[personalise] embedding failed:', err);
     return null;
   }
 }
@@ -124,21 +136,26 @@ async function matchCategoryWithEmbeddings(
   signal: AbortSignal,
 ): Promise<ScenarioCategory | null> {
   try {
+    const anchorEntries = !cachedCategoryVectors
+      ? await Promise.all(
+          ALLOWED_CATEGORIES.map(async (category) => ({
+            category,
+            vec: await embedText(apiKey, CATEGORY_ANCHORS[category], signal),
+          })),
+        )
+      : [];
+
     const queryVec = await embedText(apiKey, problemText, signal);
     if (!queryVec) return null;
 
     if (!cachedCategoryVectors) {
       const nextCache: Partial<Record<ScenarioCategory, number[]>> = {};
-      for (const category of ALLOWED_CATEGORIES) {
-        const vec = await embedText(apiKey, CATEGORY_ANCHORS[category], signal);
-        if (vec) {
-          nextCache[category] = vec;
-        }
+      for (const { category, vec } of anchorEntries) {
+        if (vec) nextCache[category] = vec;
       }
       if (Object.keys(nextCache).length === ALLOWED_CATEGORIES.length) {
         cachedCategoryVectors = nextCache;
       } else {
-        // Use whatever vectors succeeded for this request without locking partial cache
         let bestCat: ScenarioCategory | null = null;
         let bestScore = -2;
         for (const category of ALLOWED_CATEGORIES) {
@@ -166,99 +183,26 @@ async function matchCategoryWithEmbeddings(
       }
     }
     return bestCat;
-  } catch {
+  } catch (err) {
+    console.error('[personalise] semantic match failed:', err);
     return null;
   }
 }
 
-async function classifyWithDecision2(
-  apiKey: string,
-  problemText: string,
-  signal: AbortSignal,
-): Promise<{ category: ScenarioCategory; pressureScore: number } | null> {
-  const decisionModel = 'gemini-decision-2';
-  const promptText = `Classify this real-life situation into one category (${ALLOWED_CATEGORIES.join(
-    ', ',
-  )}) and score initial pressure/volatility from 0 to 100.\nSituation: "${problemText}"`;
+function stripDashes(value: string): string {
+  return value.replace(/\s*[—–]\s*/g, ', ').replace(/,\s*,/g, ',').trim();
+}
 
-  const quotaCheck = consumeModelQuota(
-    decisionModel,
-    estimateTokens(promptText) + 120,
-  );
-  if (!quotaCheck.allowed) {
-    return null;
-  }
+function buildModelChain(preferred: string): string[] {
+  const chain = [preferred, 'gemini-3.1-flash-lite'];
+  return Array.from(new Set(chain.filter(Boolean)));
+}
 
-  try {
-    const decisionUrl = `https://generativelanguage.googleapis.com/v1beta/models/${decisionModel}:generateContent?key=${encodeURIComponent(
-      apiKey,
-    )}`;
-
-    const res = await fetch(decisionUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal,
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                text: promptText,
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: 'OBJECT',
-            properties: {
-              category: {
-                type: 'STRING',
-                enum: [...ALLOWED_CATEGORIES],
-              },
-              pressureScore: {
-                type: 'NUMBER',
-              },
-            },
-            required: ['category', 'pressureScore'],
-          },
-          temperature: 0.1,
-        },
-      }),
-    });
-
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) return null;
-
-    const parsed = JSON.parse(text) as {
-      category?: string;
-      pressureScore?: number;
-    };
-    if (
-      !parsed.category ||
-      !ALLOWED_CATEGORIES.includes(parsed.category as ScenarioCategory)
-    ) {
-      return null;
-    }
-
-    const pressure =
-      typeof parsed.pressureScore === 'number' && Number.isFinite(parsed.pressureScore)
-        ? Math.max(0, Math.min(100, Math.round(parsed.pressureScore)))
-        : 55;
-
-    return {
-      category: parsed.category as ScenarioCategory,
-      pressureScore: pressure,
-    };
-  } catch {
-    return null;
-  }
+function statusToFallbackReason(status: number): string {
+  if (status === 503) return 'Model high demand (503)';
+  if (status === 429) return 'Rate limit reached (429)';
+  if (status === 504) return 'Request timed out';
+  return `API unavailable (${status})`;
 }
 
 export default async function handler(
@@ -272,11 +216,16 @@ export default async function handler(
     return;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const preferredModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
 
   if (!apiKey) {
-    res.status(503).json({ error: 'GEMINI_API_KEY not configured' });
+    console.error('[personalise] GEMINI_API_KEY is missing from process.env');
+    res.status(503).json({
+      error: 'GEMINI_API_KEY not configured',
+      debugReason: 'missing_api_key',
+      fallbackReason: 'API key not configured',
+    });
     return;
   }
 
@@ -297,150 +246,244 @@ export default async function handler(
     typeof body.difficulty === 'string' ? body.difficulty.trim().slice(0, 20) : 'normal';
 
   if (!problemText) {
-    res.status(400).json({ error: 'problemText is required' });
+    res.status(400).json({
+      error: 'problemText is required',
+      debugReason: 'missing_problem_text',
+      fallbackReason: 'Missing problem text',
+    });
     return;
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3900);
+  const timeout = setTimeout(() => controller.abort(), 8000);
 
   try {
-    // 1. Semantic match via gemini-embedding-2 (cosine similarity, cached anchor vectors)
+    // Semantic match via gemini-embedding-2 (falls back cleanly to keyword matcher)
     const semanticCategory = await matchCategoryWithEmbeddings(
       apiKey,
       problemText,
       controller.signal,
     );
+    const hintedCategory: ScenarioCategory =
+      semanticCategory ?? detectCategoryFallback(problemText);
 
-    // 2. Calibrated category & pressure scoring via gemini-decision-2
-    const decision = await classifyWithDecision2(
-      apiKey,
-      problemText,
-      controller.signal,
-    );
-    const selectedCategory: ScenarioCategory =
-      decision?.category ??
-      semanticCategory ??
-      detectCategoryFallback(problemText);
-    const pressureScore = decision?.pressureScore ?? 55;
-
-    // 3. Narrative personalisation via GEMINI_MODEL (default gemini-3.5-flash-lite)
+    // Structured JSON prompt (handles classification + pressureScore + 10-turn narrative in 1 call)
+    // NOTE: Skips gemini-decision-2 :generateContent (which is Decisions-API-only and returns 404).
     const prompt = [
       'You are personalising a 10-turn interactive fiction simulation called ALTER LIFE.',
       'Return ONLY structured JSON matching the schema.',
-      'Rules:',
+      'Voice and style rules:',
+      '- Write like a sharp, relatable 20-year-old actually living through the situation: short sentences, modern phrasing, dry humor, natural (not cringe or overdoing slang).',
+      '- Zero dramatic, poetic, or Shakespearean phrasing.',
+      '- STRICT PUNCTUATION: Never use em dashes (—) or en dashes (–). Use periods, commas, colons, or parentheses only.',
+      '- RESOURCE ACCURACY: At the start of a run, the player has healthy Time, Energy, and Stability (all >= 50). Do NOT describe them as completely drained, exhausted, broke, or out of time on early turns.',
+      '- Keep every event grounded directly in the player problem details.',
+      '- Classify the problem into the best allowed category and assign a pressureScore (0 to 100).',
       '- Never invent resource names, game mechanics, formulas, or executable code.',
       '- Never give therapy, diagnosis, or financial/legal/medical advice.',
-      '- Do not fabricate claims about the player’s real life beyond what they wrote.',
-      '- Keep every title crisp (2–5 words) and every event description concise (1–2 sentences).',
-      '- Use a moody, grounded indie-game tone.',
+      '- Do not fabricate claims about the player real life beyond what they wrote.',
+      '- Keep every title crisp (2 to 5 words) and every event description concise (1 to 2 sentences).',
       `Player problem: "${problemText}"`,
-      `Detected category: "${selectedCategory}"`,
-      `Initial pressure score: ${pressureScore}/100`,
+      `Suggested category: "${hintedCategory}"`,
       `Starting emotion: "${currentEmotion}"`,
       `Desired emotion: "${desiredEmotion}"`,
       `Pace/difficulty: "${difficulty}"`,
       'Generate all 10 turns (turn 1 through turn 10).',
     ].join('\n');
 
-    const modelQuota = consumeModelQuota(model, estimateTokens(prompt) + 900);
-    if (!modelQuota.allowed) {
-      res.status(429).json({ error: modelQuota.reason ?? 'Rate limit reached' });
-      return;
-    }
+    const modelChain = buildModelChain(preferredModel);
+    let lastStatus = 502;
+    let lastDebugReason = 'gemini_error';
+    let lastFallbackReason = 'Offline / API unavailable';
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      model,
-    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    for (const model of modelChain) {
+      const modelQuota = consumeModelQuota(model, estimateTokens(prompt) + 900);
+      if (!modelQuota.allowed) {
+        console.error('[personalise] quota reached for', model, modelQuota.reason);
+        lastStatus = 429;
+        lastDebugReason = 'rate_limited';
+        lastFallbackReason = 'Rate limit reached (429)';
+        continue;
+      }
 
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: 'OBJECT',
-            properties: {
-              category: { type: 'STRING', enum: [...ALLOWED_CATEGORIES] },
-              scenarioTitle: { type: 'STRING' },
-              protagonistName: { type: 'STRING' },
-              introLine: { type: 'STRING' },
-              emotionShiftLabel: { type: 'STRING' },
-              personalizedEvents: {
-                type: 'ARRAY',
-                items: {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          model,
+        )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const attemptController = new AbortController();
+        const attemptTimer = setTimeout(() => attemptController.abort(), 5500);
+
+        let response: Response;
+        try {
+          response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: attemptController.signal,
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: {
+                responseMimeType: 'application/json',
+                responseSchema: {
                   type: 'OBJECT',
                   properties: {
-                    turn: { type: 'NUMBER' },
-                    title: { type: 'STRING' },
-                    description: { type: 'STRING' },
+                    category: { type: 'STRING', enum: [...ALLOWED_CATEGORIES] },
+                    pressureScore: { type: 'NUMBER' },
+                    scenarioTitle: { type: 'STRING' },
+                    protagonistName: { type: 'STRING' },
+                    introLine: { type: 'STRING' },
+                    emotionShiftLabel: { type: 'STRING' },
+                    personalizedEvents: {
+                      type: 'ARRAY',
+                      items: {
+                        type: 'OBJECT',
+                        properties: {
+                          turn: { type: 'NUMBER' },
+                          title: { type: 'STRING' },
+                          description: { type: 'STRING' },
+                        },
+                        required: ['turn', 'title', 'description'],
+                      },
+                    },
                   },
-                  required: ['turn', 'title', 'description'],
+                  required: [
+                    'category',
+                    'pressureScore',
+                    'scenarioTitle',
+                    'protagonistName',
+                    'introLine',
+                    'emotionShiftLabel',
+                    'personalizedEvents',
+                  ],
                 },
+                temperature: 0.7,
               },
-            },
-            required: [
-              'category',
-              'scenarioTitle',
-              'protagonistName',
-              'introLine',
-              'emotionShiftLabel',
-              'personalizedEvents',
-            ],
-          },
-          temperature: 0.7,
-        },
-      }),
+            }),
+          });
+        } finally {
+          clearTimeout(attemptTimer);
+        }
+
+        if (!response.ok) {
+          const errText = await response.text().catch(() => '');
+          console.error(
+            `[personalise] HTTP ${response.status} for model "${model}":`,
+            errText.slice(0, 280),
+          );
+          lastStatus = response.status;
+          lastDebugReason =
+            response.status === 429 ? 'rate_limited' : 'gemini_error';
+          lastFallbackReason = statusToFallbackReason(response.status);
+          // Retry next model in chain on 503 / 429 / 5xx
+          if (response.status === 503 || response.status === 429 || response.status >= 500) {
+            continue;
+          }
+          break;
+        }
+
+        const data = (await response.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          console.error('[personalise] empty candidate text from', model);
+          lastStatus = 502;
+          lastDebugReason = 'empty_response';
+          lastFallbackReason = 'Empty model response';
+          continue;
+        }
+
+        let parsed: Record<string, unknown>;
+        try {
+          parsed = JSON.parse(rawText) as Record<string, unknown>;
+        } catch (parseErr) {
+          console.error('[personalise] invalid JSON from', model, parseErr);
+          lastStatus = 502;
+          lastDebugReason = 'invalid_json';
+          lastFallbackReason = 'Invalid model response';
+          continue;
+        }
+
+        const validEvents = Array.isArray(parsed.personalizedEvents)
+          ? parsed.personalizedEvents.slice(0, 10)
+          : [];
+
+        if (
+          typeof parsed.scenarioTitle !== 'string' ||
+          typeof parsed.introLine !== 'string' ||
+          typeof parsed.emotionShiftLabel !== 'string' ||
+          validEvents.length === 0
+        ) {
+          console.error('[personalise] schema mismatch from', model, Object.keys(parsed));
+          lastStatus = 502;
+          lastDebugReason = 'invalid_json';
+          lastFallbackReason = 'Invalid model payload';
+          continue;
+        }
+
+        const pressureScore =
+          typeof parsed.pressureScore === 'number' &&
+          Number.isFinite(parsed.pressureScore)
+            ? Math.max(0, Math.min(100, Math.round(parsed.pressureScore)))
+            : 55;
+
+        const cleanedEvents = validEvents.map((ev) => {
+          const item = (ev && typeof ev === 'object' ? ev : {}) as Record<string, unknown>;
+          return {
+            turn: item.turn,
+            title: typeof item.title === 'string' ? stripDashes(item.title) : '',
+            description:
+              typeof item.description === 'string'
+                ? stripDashes(item.description)
+                : '',
+          };
+        });
+
+        res.status(200).json({
+          category: ALLOWED_CATEGORIES.includes(parsed.category as ScenarioCategory)
+            ? parsed.category
+            : hintedCategory,
+          scenarioTitle: stripDashes(parsed.scenarioTitle),
+          protagonistName:
+            typeof parsed.protagonistName === 'string'
+              ? stripDashes(parsed.protagonistName)
+              : 'Player',
+          introLine: stripDashes(parsed.introLine),
+          emotionShiftLabel: stripDashes(parsed.emotionShiftLabel),
+          pressureScore,
+          modelUsed: model,
+          personalizedEvents: cleanedEvents,
+        });
+        return;
+      } catch (err) {
+        const isAbort =
+          err instanceof Error &&
+          (err.name === 'AbortError' ||
+            err.message.toLowerCase().includes('abort'));
+        console.error(`[personalise] attempt failed for ${model}:`, err);
+        lastStatus = isAbort ? 504 : 502;
+        lastDebugReason = isAbort ? 'timeout' : 'gemini_error';
+        lastFallbackReason = isAbort
+          ? 'Request timed out'
+          : 'Offline / API unavailable';
+      }
+    }
+
+    res.status(lastStatus).json({
+      error: lastFallbackReason,
+      debugReason: lastDebugReason,
+      fallbackReason: lastFallbackReason,
     });
-
-    if (!response.ok) {
-      res.status(502).json({ error: 'Upstream Gemini request failed' });
-      return;
-    }
-
-    const data = (await response.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      res.status(502).json({ error: 'Empty Gemini response' });
-      return;
-    }
-
-    const parsed = JSON.parse(rawText) as Record<string, unknown>;
-    const validEvents = Array.isArray(parsed.personalizedEvents)
-      ? parsed.personalizedEvents.slice(0, 10)
-      : [];
-
-    if (
-      typeof parsed.scenarioTitle !== 'string' ||
-      typeof parsed.introLine !== 'string' ||
-      typeof parsed.emotionShiftLabel !== 'string' ||
-      validEvents.length === 0
-    ) {
-      res.status(502).json({ error: 'Invalid structured payload' });
-      return;
-    }
-
-    res.status(200).json({
-      category: ALLOWED_CATEGORIES.includes(parsed.category as ScenarioCategory)
-        ? parsed.category
-        : selectedCategory,
-      scenarioTitle: parsed.scenarioTitle,
-      protagonistName:
-        typeof parsed.protagonistName === 'string'
-          ? parsed.protagonistName
-          : 'Player',
-      introLine: parsed.introLine,
-      emotionShiftLabel: parsed.emotionShiftLabel,
-      pressureScore,
-      personalizedEvents: validEvents,
+  } catch (err) {
+    const isAbort =
+      err instanceof Error &&
+      (err.name === 'AbortError' || err.message.toLowerCase().includes('abort'));
+    console.error('[personalise] top-level error:', err);
+    res.status(isAbort ? 504 : 502).json({
+      error: isAbort ? 'Request timed out' : 'Offline / API unavailable',
+      debugReason: isAbort ? 'timeout' : 'gemini_error',
+      fallbackReason: isAbort ? 'Request timed out' : 'Offline / API unavailable',
     });
-  } catch {
-    res.status(504).json({ error: 'Personalisation timed out or failed' });
   } finally {
     clearTimeout(timeout);
   }

@@ -1,9 +1,11 @@
 import { useRef, useState, type CSSProperties } from 'react';
-import type { Resources, ScenarioCategory } from '../types/game';
+import { toRomanAct, type Resources, type ScenarioCategory } from '../types/game';
 
 interface PixelSceneProps {
   category?: ScenarioCategory;
   turn?: number;
+  maxTurns?: number;
+  actNumber?: number;
   subtitle?: string;
   resources?: Resources;
   bubbleEmoji?: string;
@@ -218,13 +220,16 @@ function PixelCharacter({
 export function PixelScene({
   category = 'business',
   turn = 1,
+  maxTurns = 10,
+  actNumber = 1,
   subtitle,
   resources,
   bubbleEmoji,
   bubbleText,
   isAlert = false,
 }: PixelSceneProps) {
-  const tod = getTimeOfDay(turn);
+  const actTurn = ((turn - 1) % 10) + 1;
+  const tod = getTimeOfDay(actTurn);
   const lowEnergy = resources
     ? resources.energy <= 35 || resources.stability <= 35
     : false;
@@ -416,7 +421,7 @@ export function PixelScene({
           {category}
         </span>
         <span className="border border-line/70 bg-void/90 px-2 py-0.5 font-pixel text-xs font-medium text-[#B5AA9A]">
-          T{turn}/10
+          ACT {toRomanAct(actNumber)} · T{turn}/{maxTurns}
         </span>
         <span className="border border-line/70 bg-void/90 px-2 py-0.5 font-pixel text-xs font-medium text-silver">
           {tod.label}

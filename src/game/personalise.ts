@@ -69,9 +69,13 @@ export function detectCategoryFallback(problemText: string): ScenarioCategory {
   return 'overwhelm';
 }
 
+function stripDashes(value: string): string {
+  return value.replace(/\s*[—–]\s*/g, ', ').replace(/,\s*,/g, ',').trim();
+}
+
 function clampString(value: unknown, maxLen: number): string | null {
   if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
+  const trimmed = stripDashes(value);
   if (!trimmed) return null;
   return trimmed.slice(0, maxLen);
 }
@@ -166,11 +170,13 @@ export function applyPersonalisationToTemplate(
 
 export async function requestPersonalisation(
   setup: PlayerSetupInput,
-  timeoutMs = 4200,
+  timeoutMs = 12_000,
 ): Promise<{
   category: ScenarioCategory;
   payload: PersonalisationPayload | null;
   usedFallback: boolean;
+  debugReason?: string;
+  fallbackReason?: string;
 }> {
   const fallbackCategory = detectCategoryFallback(setup.problemText);
   const controller = new AbortController();
@@ -185,13 +191,49 @@ export async function requestPersonalisation(
     });
 
     if (!res.ok) {
-      return { category: fallbackCategory, payload: null, usedFallback: true };
+      const errBody = (await res.json().catch(() => null)) as {
+        debugReason?: string;
+        fallbackReason?: string;
+        error?: string;
+      } | null;
+      const reason = errBody?.debugReason ?? `http_${res.status}`;
+      const fallbackReason =
+        errBody?.fallbackReason ??
+        (res.status === 503
+          ? 'Model high demand (503)'
+          : res.status === 429
+            ? 'Rate limit reached (429)'
+            : 'Offline / API unavailable');
+      console.warn(
+        '[personalise fallback]',
+        reason,
+        fallbackReason,
+        errBody?.error ?? res.statusText,
+      );
+      return {
+        category: fallbackCategory,
+        payload: null,
+        usedFallback: true,
+        debugReason: reason,
+        fallbackReason,
+      };
     }
 
     const json = (await res.json()) as unknown;
     const validated = validatePersonalisationPayload(json);
     if (!validated) {
-      return { category: fallbackCategory, payload: null, usedFallback: true };
+      console.warn(
+        '[personalise fallback]',
+        'invalid_json',
+        'Client validation rejected payload',
+      );
+      return {
+        category: fallbackCategory,
+        payload: null,
+        usedFallback: true,
+        debugReason: 'invalid_json',
+        fallbackReason: 'Invalid model response',
+      };
     }
 
     return {
@@ -199,8 +241,22 @@ export async function requestPersonalisation(
       payload: validated,
       usedFallback: false,
     };
-  } catch {
-    return { category: fallbackCategory, payload: null, usedFallback: true };
+  } catch (err) {
+    const isAbort =
+      err instanceof Error &&
+      (err.name === 'AbortError' || err.message.toLowerCase().includes('abort'));
+    const reason = isAbort ? 'timeout' : 'network_error';
+    const fallbackReason = isAbort
+      ? 'Request timed out'
+      : 'Offline / API unavailable';
+    console.warn('[personalise fallback]', reason, err);
+    return {
+      category: fallbackCategory,
+      payload: null,
+      usedFallback: true,
+      debugReason: reason,
+      fallbackReason,
+    };
   } finally {
     window.clearTimeout(timer);
   }
@@ -239,7 +295,7 @@ export function buildFallbackWildcard(customAction: string): WildcardResponse {
     progressDelta: 8,
     outcomeTone: 'mixed',
     outcomeText:
-      'You improvised your own move — messy around the edges, yet undeniably forward.',
+      'You improvised your own move. Slightly messy, definitely forward.',
     usedFallback: true,
   };
 }
@@ -292,7 +348,7 @@ export async function requestWildcardOutcome(params: {
         data.outcomeTone === 'mixed'
           ? data.outcomeTone
           : 'mixed',
-      outcomeText: data.outcomeText.trim().slice(0, 220),
+      outcomeText: stripDashes(data.outcomeText).slice(0, 220),
       usedFallback: false,
     };
   } catch {

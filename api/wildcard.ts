@@ -24,9 +24,17 @@ interface WildcardScore {
   outcomeText: string;
 }
 
+function stripDashes(value: string): string {
+  return value.replace(/\s*[—–]\s*/g, ', ').replace(/,\s*,/g, ',').trim();
+}
+
 function clampDelta(value: unknown, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
   return Math.max(-18, Math.min(14, Math.round(value)));
+}
+
+function buildModelChain(preferred: string): string[] {
+  return Array.from(new Set([preferred, 'gemini-3.1-flash-lite'].filter(Boolean)));
 }
 
 function fallbackScore(customAction: string): WildcardScore {
@@ -37,7 +45,7 @@ function fallbackScore(customAction: string): WildcardScore {
       energyDelta: 10,
       stabilityDelta: 8,
       progressDelta: 2,
-      outcomeTone: 'positive' as const,
+      outcomeTone: 'positive',
       outcomeText:
         'You stepped off the treadmill long enough to catch your breath and clear your head.',
     };
@@ -48,7 +56,7 @@ function fallbackScore(customAction: string): WildcardScore {
       energyDelta: -5,
       stabilityDelta: 3,
       progressDelta: 11,
-      outcomeTone: 'positive' as const,
+      outcomeTone: 'positive',
       outcomeText:
         'Reaching out directly felt exposed, but it opened a real thread to pull on next.',
     };
@@ -58,9 +66,9 @@ function fallbackScore(customAction: string): WildcardScore {
     energyDelta: -7,
     stabilityDelta: 0,
     progressDelta: 8,
-    outcomeTone: 'mixed' as const,
+    outcomeTone: 'mixed',
     outcomeText:
-      'You improvised your own move — messy around the edges, yet undeniably forward.',
+      'You improvised your own move. Slightly messy, definitely forward.',
   };
 }
 
@@ -94,172 +102,131 @@ export default async function handler(
     return;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const preferredModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
+  const fallback = fallbackScore(customAction);
+
   if (!apiKey) {
-    res.status(200).json(fallbackScore(customAction));
+    console.error('[wildcard] GEMINI_API_KEY missing — using local fallback');
+    res.status(200).json(fallback);
     return;
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3900);
+  const prompt = [
+    'Score and narrate this custom player move in a 10-turn situation simulator.',
+    `Current event: "${eventTitle}": ${eventDescription}`,
+    `Player custom move: "${customAction}"`,
+    'Voice rules:',
+    '- Sound like a sharp, relatable 20-year-old: short sentence, dry humor, natural phrasing. Zero dramatic or poetic fluff.',
+    '- STRICT PUNCTUATION: Never use em dashes or en dashes. Use periods, commas, colons, or parentheses only.',
+    '- Return resource deltas between -16 and +12, progressDelta between 0 and 16, and outcomeTone (positive, mixed, costly).',
+    '- outcomeText: ONE concise sentence (max 24 words), no therapy or advice.',
+  ].join('\n');
 
-  try {
-    // 1. Score the custom move deterministically via gemini-decision-2
-    let scored = fallbackScore(customAction);
-    const scorePrompt = [
-      'Score this custom player move in a 10-turn situation simulator.',
-      `Current event: "${eventTitle}" — ${eventDescription}`,
-      `Player custom move: "${customAction}"`,
-      'Return resource deltas between -16 and +12, progressDelta between 0 and 16, and outcomeTone (positive, mixed, costly).',
-    ].join('\n');
-    const decisionQuota = consumeModelQuota(
-      'gemini-decision-2',
-      estimateTokens(scorePrompt) + 120,
-    );
+  // Single structured JSON call with automatic model fallback chain:
+  // gemini-3.5-flash-lite -> gemini-3.1-flash-lite -> local fallback
+  // (Skips gemini-decision-2 :generateContent to avoid 404.)
+  for (const model of buildModelChain(preferredModel)) {
+    const quota = consumeModelQuota(model, estimateTokens(prompt) + 180);
+    if (!quota.allowed) {
+      console.error('[wildcard] quota blocked for', model, quota.reason);
+      continue;
+    }
 
-    if (decisionQuota.allowed) {
-      try {
-        const scoreRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-decision-2:generateContent?key=${encodeURIComponent(
-            apiKey,
-          )}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [
-                {
-                  role: 'user',
-                  parts: [
-                    {
-                      text: scorePrompt,
-                    },
-                  ],
-                },
-              ],
-              generationConfig: {
-                responseMimeType: 'application/json',
-                responseSchema: {
-                  type: 'OBJECT',
-                  properties: {
-                    timeDelta: { type: 'NUMBER' },
-                    energyDelta: { type: 'NUMBER' },
-                    stabilityDelta: { type: 'NUMBER' },
-                    progressDelta: { type: 'NUMBER' },
-                    outcomeTone: {
-                      type: 'STRING',
-                      enum: ['positive', 'mixed', 'costly'],
-                    },
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          model,
+        )}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  timeDelta: { type: 'NUMBER' },
+                  energyDelta: { type: 'NUMBER' },
+                  stabilityDelta: { type: 'NUMBER' },
+                  progressDelta: { type: 'NUMBER' },
+                  outcomeTone: {
+                    type: 'STRING',
+                    enum: ['positive', 'mixed', 'costly'],
                   },
-                  required: [
-                    'timeDelta',
-                    'energyDelta',
-                    'stabilityDelta',
-                    'progressDelta',
-                    'outcomeTone',
-                  ],
+                  outcomeText: { type: 'STRING' },
                 },
-                temperature: 0.2,
+                required: [
+                  'timeDelta',
+                  'energyDelta',
+                  'stabilityDelta',
+                  'progressDelta',
+                  'outcomeTone',
+                  'outcomeText',
+                ],
               },
-            }),
-          },
+              temperature: 0.4,
+            },
+          }),
+        },
+      );
+
+      if (!response.ok) {
+        const errText = await response.text().catch(() => '');
+        console.error(
+          `[wildcard] HTTP ${response.status} for ${model}:`,
+          errText.slice(0, 220),
         );
-
-        if (scoreRes.ok) {
-          const sData = (await scoreRes.json()) as {
-            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-          };
-          const sText = sData.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (sText) {
-            const parsed = JSON.parse(sText) as Record<string, unknown>;
-            scored = {
-              ...scored,
-              timeDelta: clampDelta(parsed.timeDelta, scored.timeDelta),
-              energyDelta: clampDelta(parsed.energyDelta, scored.energyDelta),
-              stabilityDelta: clampDelta(
-                parsed.stabilityDelta,
-                scored.stabilityDelta,
-              ),
-              progressDelta: Math.max(
-                0,
-                Math.min(16, Math.round(Number(parsed.progressDelta ?? 8))),
-              ),
-              outcomeTone:
-                parsed.outcomeTone === 'positive' ||
-                parsed.outcomeTone === 'costly' ||
-                parsed.outcomeTone === 'mixed'
-                  ? parsed.outcomeTone
-                  : scored.outcomeTone,
-            };
-          }
+        if (response.status === 503 || response.status === 429 || response.status >= 500) {
+          continue;
         }
-      } catch {
-        // Keep fallback numeric scoring if Decision model unavailable
+        break;
       }
+
+      const data = (await response.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) continue;
+
+      const parsed = JSON.parse(rawText) as Record<string, unknown>;
+      const result: WildcardScore = {
+        timeDelta: clampDelta(parsed.timeDelta, fallback.timeDelta),
+        energyDelta: clampDelta(parsed.energyDelta, fallback.energyDelta),
+        stabilityDelta: clampDelta(
+          parsed.stabilityDelta,
+          fallback.stabilityDelta,
+        ),
+        progressDelta: Math.max(
+          0,
+          Math.min(16, Math.round(Number(parsed.progressDelta ?? 8))),
+        ),
+        outcomeTone:
+          parsed.outcomeTone === 'positive' ||
+          parsed.outcomeTone === 'costly' ||
+          parsed.outcomeTone === 'mixed'
+            ? parsed.outcomeTone
+            : fallback.outcomeTone,
+        outcomeText:
+          typeof parsed.outcomeText === 'string' && parsed.outcomeText.trim()
+            ? stripDashes(parsed.outcomeText).slice(0, 220)
+            : fallback.outcomeText,
+      };
+
+      res.status(200).json(result);
+      return;
+    } catch (err) {
+      console.error(`[wildcard] failed for ${model}:`, err);
+    } finally {
+      clearTimeout(timeout);
     }
-
-    // 2. Narrate the result in 1 concise sentence via GEMINI_MODEL (gemini-3.5-flash-lite)
-    const narrationPrompt = [
-      'Write ONE concise sentence (max 24 words) describing the immediate outcome of this player move in a moody indie situation simulator.',
-      'No therapy, no advice, no JSON, plain text only.',
-      `Event: ${eventTitle}`,
-      `Move: ${customAction}`,
-      `Tone: ${scored.outcomeTone}`,
-    ].join('\n');
-    const modelQuota = consumeModelQuota(
-      model,
-      estimateTokens(narrationPrompt) + 80,
-    );
-
-    if (modelQuota.allowed) {
-      try {
-        const narRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-            model,
-          )}:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [
-                {
-                  role: 'user',
-                  parts: [
-                    {
-                      text: narrationPrompt,
-                    },
-                  ],
-                },
-              ],
-              generationConfig: {
-                temperature: 0.7,
-                maxOutputTokens: 60,
-              },
-            }),
-          },
-        );
-
-        if (narRes.ok) {
-          const nData = (await narRes.json()) as {
-            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-          };
-          const nText = nData.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-          if (nText) {
-            scored.outcomeText = nText.slice(0, 220);
-          }
-        }
-      } catch {
-        // Keep fallback narration if text model unavailable
-      }
-    }
-
-    res.status(200).json(scored);
-  } catch {
-    res.status(200).json(fallbackScore(customAction));
-  } finally {
-    clearTimeout(timeout);
   }
+
+  res.status(200).json(fallback);
 }
