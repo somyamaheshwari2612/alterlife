@@ -20,7 +20,7 @@ function DeltaPill({ label, value }: { label: string; value: number }) {
   const isPositive = value > 0;
   return (
     <span
-      className={`border px-2 py-0.5 font-pixel text-[9px] ${
+      className={`border px-2 py-0.5 font-pixel text-sm leading-none ${
         isPositive
           ? 'border-teal/60 bg-teal/15 text-teal'
           : 'border-crimson/60 bg-crimson/15 text-crimson-bright'
@@ -34,16 +34,28 @@ function DeltaPill({ label, value }: { label: string; value: number }) {
 function ResourceBar({
   label,
   value,
-  barClass,
+  healthyClass,
+  isStability = false,
 }: {
   label: string;
   value: number;
-  barClass: string;
+  healthyClass: string;
+  isStability?: boolean;
 }) {
-  const isCritical = value <= 20;
+  const isCritical = isStability ? value <= 35 : value <= 20;
+  const barClass = isStability
+    ? value <= 35
+      ? 'bg-crimson-bright'
+      : value <= 40
+        ? 'bg-gold-deep'
+        : 'bg-teal'
+    : isCritical
+      ? 'bg-crimson-bright'
+      : healthyClass;
+
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between font-pixel text-[10px]">
+      <div className="flex items-center justify-between font-pixel text-sm leading-none sm:text-base">
         <span className={isCritical ? 'text-crimson-bright' : 'text-silver-dim'}>
           {label}
         </span>
@@ -52,11 +64,9 @@ function ResourceBar({
           <span className="text-silver-dim/60">/100</span>
         </span>
       </div>
-      <div className="h-2.5 w-full border border-line bg-void">
+      <div className="h-2 w-full border border-line/70 bg-void">
         <div
-          className={`h-full transition-all duration-300 ${
-            isCritical ? 'bg-crimson-bright' : barClass
-          }`}
+          className={`h-full transition-all duration-300 ${barClass}`}
           style={{ width: `${value}%` }}
         />
       </div>
@@ -175,17 +185,17 @@ export function GameView({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-3.5 px-4 py-4 sm:px-6 lg:px-8">
+    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col justify-center gap-2.5 px-4 py-3 sm:px-6 lg:px-8">
       {/* Top HUD */}
-      <header className="flex flex-wrap items-center justify-between gap-2 border-2 border-line bg-abyss px-3 py-2.5 sm:px-4 sm:py-3">
+      <header className="flex flex-wrap items-center justify-between gap-2 border border-line bg-abyss px-3 py-2 sm:px-4">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <span className="font-pixel text-xs text-silver sm:text-sm">
-            ALTER<span className="text-gold">//</span>LIFE
+          <span className="font-display text-sm font-bold tracking-[0.08em] text-silver sm:text-base">
+            ALTER <span className="text-gold">LIFE</span>
           </span>
-          <span className="hidden text-xs font-medium text-silver-dim sm:inline">
+          <span className="hidden font-body text-sm italic text-silver-dim sm:inline">
             {gameState.scenario.title}
           </span>
-          <span className="border border-line bg-plum px-2 py-0.5 text-[10px] uppercase text-silver-dim">
+          <span className="border border-line/70 bg-plum px-2 py-0.5 font-pixel text-xs uppercase tracking-wider text-silver-dim">
             {gameState.setup.difficulty === 'easy'
               ? 'Chill'
               : gameState.setup.difficulty === 'hard'
@@ -193,7 +203,7 @@ export function GameView({
                 : 'Balanced'}
           </span>
           <span
-            className={`hidden border px-2 py-0.5 text-[9px] uppercase sm:inline ${
+            className={`hidden border px-2 py-0.5 font-pixel text-xs uppercase tracking-wider sm:inline ${
               gameState.isStandardScenario
                 ? 'border-line/60 bg-void text-silver-dim'
                 : 'border-gold/60 bg-gold/10 text-gold-bright'
@@ -203,13 +213,13 @@ export function GameView({
           </span>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="font-pixel text-[10px] text-gold sm:text-xs">
+          <span className="font-pixel text-base text-gold sm:text-lg">
             T{gameState.turn}/{TOTAL_TURNS}
           </span>
           <button
             type="button"
             onClick={onBackToStart}
-            className="min-h-[32px] cursor-pointer border border-line px-2.5 py-1 text-xs text-silver-dim hover:border-silver hover:text-silver"
+            className="cursor-pointer border border-line/70 px-2.5 py-0.5 text-xs text-silver-dim hover:border-silver hover:text-silver"
           >
             Exit
           </button>
@@ -217,27 +227,28 @@ export function GameView({
       </header>
 
       {/* Resource strip */}
-      <section className="space-y-3 border-2 border-line bg-abyss/90 p-3 sm:p-3.5">
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+      <section className="space-y-2 border border-line bg-abyss/90 px-3 py-2.5">
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
           <ResourceBar
             label="TIME"
             value={gameState.resources.time}
-            barClass="bg-gold"
+            healthyClass="bg-gold"
           />
           <ResourceBar
             label="ENERGY"
             value={gameState.resources.energy}
-            barClass="bg-teal"
+            healthyClass="bg-gold-deep"
           />
           <ResourceBar
             label="STABILITY"
             value={gameState.resources.stability}
-            barClass="bg-crimson-bright"
+            healthyClass="bg-teal"
+            isStability
           />
         </div>
 
         {/* Turn timeline + objective progress */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/80 pt-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/50 pt-2">
           <div className="flex items-center gap-1" aria-label="Turn progress">
             {Array.from({ length: TOTAL_TURNS }, (_, idx) => {
               const step = idx + 1;
@@ -259,7 +270,7 @@ export function GameView({
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs text-silver-dim">
             {gameState.pendingEchoes.length > 0 && (
-              <span className="border border-gold/50 bg-gold/10 px-2 py-0.5 font-pixel text-[9px] text-gold-bright">
+              <span className="border border-gold/50 bg-gold/10 px-2 py-0.5 font-pixel text-sm leading-none text-gold-bright">
                 ◎ {gameState.pendingEchoes.length} Echo
                 {gameState.pendingEchoes.length === 1 ? '' : 'es'} Queued
                 {' · '}T
@@ -314,7 +325,7 @@ export function GameView({
                 </span>
               )}
               {gameState.lastFeedback.queuedEcho && (
-                <span className="border border-teal/70 bg-teal/15 px-2 py-0.5 font-pixel text-[9px] text-teal">
+                <span className="border border-teal/70 bg-teal/15 px-2 py-0.5 font-pixel text-sm leading-none text-teal">
                   + Echo Queued · Turn{' '}
                   {gameState.lastFeedback.queuedEcho.targetTurn}
                 </span>
@@ -376,39 +387,39 @@ export function GameView({
       )}
 
       {/* Event panel */}
-      <section className="border-2 border-line bg-abyss p-4 pixel-border sm:p-5">
-        <p className="mb-1 font-pixel text-[9px] uppercase text-gold sm:text-[10px]">
+      <section className="border border-line bg-abyss px-4 py-3 sm:px-5 sm:py-3.5">
+        <p className="mb-0.5 font-pixel text-sm uppercase tracking-wider text-gold">
           Event {event.turn} of {TOTAL_TURNS}
         </p>
-        <h2 className="text-lg font-bold text-silver sm:text-xl">
+        <h2 className="font-display text-lg font-bold tracking-[0.04em] text-silver sm:text-xl">
           {event.title}
         </h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-silver-dim sm:mt-2">
+        <p className="mt-1 font-body text-base leading-snug text-silver-dim sm:text-lg">
           {event.description}
         </p>
       </section>
 
       {/* Action cards (always exactly 3) */}
-      <section className="grid gap-2.5 sm:grid-cols-3 sm:gap-3">
+      <section className="grid gap-2.5 sm:grid-cols-3">
         {event.actions.map((action, index) => (
           <button
             key={action.id}
             type="button"
             onClick={() => onChooseAction(action.id)}
-            className="group flex min-h-[84px] cursor-pointer flex-col justify-between border-2 border-line bg-plum p-3.5 text-left transition hover:border-gold hover:bg-plum-soft active:translate-y-0.5 sm:p-4"
+            className="group flex min-h-[76px] cursor-pointer flex-col justify-between border border-line bg-plum p-3 text-left transition hover:border-gold hover:bg-plum-soft active:translate-y-0.5 sm:p-3.5"
           >
             <div>
-              <p className="mb-1.5 font-pixel text-[9px] text-silver-dim group-hover:text-gold">
+              <p className="mb-0.5 font-pixel text-xs text-silver-dim group-hover:text-gold">
                 OPTION 0{index + 1}
               </p>
-              <p className="text-sm font-bold text-gold-bright">
+              <p className="font-body text-base font-semibold leading-snug text-gold-bright">
                 {action.label}
               </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-silver-dim">
+              <p className="mt-1 font-body text-sm leading-snug text-silver-dim">
                 {action.description}
               </p>
             </div>
-            <div className="mt-3 flex flex-wrap gap-x-2.5 gap-y-1 border-t border-line/70 pt-2">
+            <div className="mt-2.5 flex flex-wrap gap-x-2.5 gap-y-1 border-t border-line/50 pt-1.5 font-pixel text-xs">
               {renderActionHints(action.delta)}
             </div>
           </button>

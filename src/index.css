@@ -15,8 +15,9 @@
   --color-crimson-bright: #c92a35;
   --color-teal: #5e7a62;
 
-  --font-pixel: "Press Start 2P", ui-monospace, monospace;
-  --font-body: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-display: "Cinzel Decorative", Georgia, serif;
+  --font-pixel: "VT323", ui-monospace, monospace;
+  --font-body: "EB Garamond", Georgia, serif;
 }
 
 :root {

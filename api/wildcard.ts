@@ -1,3 +1,5 @@
+import { consumeModelQuota, estimateTokens } from './_rateLimit';
+
 declare const process: { env: Record<string, string | undefined> };
 
 interface VercelRequestLike {
@@ -105,137 +107,153 @@ export default async function handler(
   try {
     // 1. Score the custom move deterministically via gemini-decision-2
     let scored = fallbackScore(customAction);
-    try {
-      const scoreRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-decision-2:generateContent?key=${encodeURIComponent(
-          apiKey,
-        )}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  {
-                    text: [
-                      'Score this custom player move in a 10-turn situation simulator.',
-                      `Current event: "${eventTitle}" — ${eventDescription}`,
-                      `Player custom move: "${customAction}"`,
-                      'Return resource deltas between -16 and +12, progressDelta between 0 and 16, and outcomeTone (positive, mixed, costly).',
-                    ].join('\n'),
-                  },
-                ],
-              },
-            ],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              responseSchema: {
-                type: 'OBJECT',
-                properties: {
-                  timeDelta: { type: 'NUMBER' },
-                  energyDelta: { type: 'NUMBER' },
-                  stabilityDelta: { type: 'NUMBER' },
-                  progressDelta: { type: 'NUMBER' },
-                  outcomeTone: {
-                    type: 'STRING',
-                    enum: ['positive', 'mixed', 'costly'],
-                  },
-                },
-                required: [
-                  'timeDelta',
-                  'energyDelta',
-                  'stabilityDelta',
-                  'progressDelta',
-                  'outcomeTone',
-                ],
-              },
-              temperature: 0.2,
-            },
-          }),
-        },
-      );
+    const scorePrompt = [
+      'Score this custom player move in a 10-turn situation simulator.',
+      `Current event: "${eventTitle}" — ${eventDescription}`,
+      `Player custom move: "${customAction}"`,
+      'Return resource deltas between -16 and +12, progressDelta between 0 and 16, and outcomeTone (positive, mixed, costly).',
+    ].join('\n');
+    const decisionQuota = consumeModelQuota(
+      'gemini-decision-2',
+      estimateTokens(scorePrompt) + 120,
+    );
 
-      if (scoreRes.ok) {
-        const sData = (await scoreRes.json()) as {
-          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-        };
-        const sText = sData.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (sText) {
-          const parsed = JSON.parse(sText) as Record<string, unknown>;
-          scored = {
-            ...scored,
-            timeDelta: clampDelta(parsed.timeDelta, scored.timeDelta),
-            energyDelta: clampDelta(parsed.energyDelta, scored.energyDelta),
-            stabilityDelta: clampDelta(
-              parsed.stabilityDelta,
-              scored.stabilityDelta,
-            ),
-            progressDelta: Math.max(
-              0,
-              Math.min(16, Math.round(Number(parsed.progressDelta ?? 8))),
-            ),
-            outcomeTone:
-              parsed.outcomeTone === 'positive' ||
-              parsed.outcomeTone === 'costly' ||
-              parsed.outcomeTone === 'mixed'
-                ? parsed.outcomeTone
-                : scored.outcomeTone,
+    if (decisionQuota.allowed) {
+      try {
+        const scoreRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-decision-2:generateContent?key=${encodeURIComponent(
+            apiKey,
+          )}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      text: scorePrompt,
+                    },
+                  ],
+                },
+              ],
+              generationConfig: {
+                responseMimeType: 'application/json',
+                responseSchema: {
+                  type: 'OBJECT',
+                  properties: {
+                    timeDelta: { type: 'NUMBER' },
+                    energyDelta: { type: 'NUMBER' },
+                    stabilityDelta: { type: 'NUMBER' },
+                    progressDelta: { type: 'NUMBER' },
+                    outcomeTone: {
+                      type: 'STRING',
+                      enum: ['positive', 'mixed', 'costly'],
+                    },
+                  },
+                  required: [
+                    'timeDelta',
+                    'energyDelta',
+                    'stabilityDelta',
+                    'progressDelta',
+                    'outcomeTone',
+                  ],
+                },
+                temperature: 0.2,
+              },
+            }),
+          },
+        );
+
+        if (scoreRes.ok) {
+          const sData = (await scoreRes.json()) as {
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
           };
+          const sText = sData.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (sText) {
+            const parsed = JSON.parse(sText) as Record<string, unknown>;
+            scored = {
+              ...scored,
+              timeDelta: clampDelta(parsed.timeDelta, scored.timeDelta),
+              energyDelta: clampDelta(parsed.energyDelta, scored.energyDelta),
+              stabilityDelta: clampDelta(
+                parsed.stabilityDelta,
+                scored.stabilityDelta,
+              ),
+              progressDelta: Math.max(
+                0,
+                Math.min(16, Math.round(Number(parsed.progressDelta ?? 8))),
+              ),
+              outcomeTone:
+                parsed.outcomeTone === 'positive' ||
+                parsed.outcomeTone === 'costly' ||
+                parsed.outcomeTone === 'mixed'
+                  ? parsed.outcomeTone
+                  : scored.outcomeTone,
+            };
+          }
         }
+      } catch {
+        // Keep fallback numeric scoring if Decision model unavailable
       }
-    } catch {
-      // Keep fallback numeric scoring if Decision model unavailable
     }
 
     // 2. Narrate the result in 1 concise sentence via GEMINI_MODEL (gemini-3.5-flash-lite)
-    try {
-      const narRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-          model,
-        )}:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  {
-                    text: [
-                      'Write ONE concise sentence (max 24 words) describing the immediate outcome of this player move in a moody indie situation simulator.',
-                      'No therapy, no advice, no JSON, plain text only.',
-                      `Event: ${eventTitle}`,
-                      `Move: ${customAction}`,
-                      `Tone: ${scored.outcomeTone}`,
-                    ].join('\n'),
-                  },
-                ],
-              },
-            ],
-            generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 60,
-            },
-          }),
-        },
-      );
+    const narrationPrompt = [
+      'Write ONE concise sentence (max 24 words) describing the immediate outcome of this player move in a moody indie situation simulator.',
+      'No therapy, no advice, no JSON, plain text only.',
+      `Event: ${eventTitle}`,
+      `Move: ${customAction}`,
+      `Tone: ${scored.outcomeTone}`,
+    ].join('\n');
+    const modelQuota = consumeModelQuota(
+      model,
+      estimateTokens(narrationPrompt) + 80,
+    );
 
-      if (narRes.ok) {
-        const nData = (await narRes.json()) as {
-          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-        };
-        const nText = nData.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (nText) {
-          scored.outcomeText = nText.slice(0, 220);
+    if (modelQuota.allowed) {
+      try {
+        const narRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+            model,
+          )}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      text: narrationPrompt,
+                    },
+                  ],
+                },
+              ],
+              generationConfig: {
+                temperature: 0.7,
+                maxOutputTokens: 60,
+              },
+            }),
+          },
+        );
+
+        if (narRes.ok) {
+          const nData = (await narRes.json()) as {
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          };
+          const nText = nData.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (nText) {
+            scored.outcomeText = nText.slice(0, 220);
+          }
         }
+      } catch {
+        // Keep fallback narration if text model unavailable
       }
-    } catch {
-      // Keep fallback narration if text model unavailable
     }
 
     res.status(200).json(scored);

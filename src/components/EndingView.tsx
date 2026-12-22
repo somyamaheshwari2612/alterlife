@@ -43,17 +43,17 @@ export function EndingView({
       >
         {/* Archetype headline */}
         <div>
-          <p className="mb-2 font-pixel text-[10px] uppercase text-gold">
+          <p className="mb-2 font-pixel text-sm uppercase tracking-[0.14em] text-gold">
             {gameState.scenario.title} · Ending Archetype
           </p>
           <h1
-            className={`font-pixel text-xl sm:text-2xl ${
+            className={`font-display text-2xl font-bold tracking-[0.06em] sm:text-3xl ${
               TONE_CLASSES[summary.ending.tone].split(' ')[1]
             }`}
           >
             {summary.ending.title}
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-silver-dim">
+          <p className="mt-3 font-body text-base leading-relaxed text-silver-dim sm:text-lg">
             {summary.ending.description}
           </p>
         </div>

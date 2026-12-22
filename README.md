@@ -1,4 +1,4 @@
-# ALTER//LIFE
+# ALTER LIFE
 
 A 2D pixel-art, 10-turn situation simulator that turns a real-life problem into a short, replayable game. Built for **Larpathon (December 22, 2026)**.
 
@@ -11,11 +11,12 @@ Describe a situation, pick how you feel now, how you want to feel, and a difficu
 - **No forced happy ending.** You can hit the objective completely burned out, or miss it while finding stability—the run lets you judge what "winning" looks like.
 
 ## AI Mode
-- **Personalisation endpoint (`POST /api/personalise`):** Vercel serverless function using server-side `GEMINI_API_KEY` (never exposed to the browser).
-  1. First calls `gemini-decision-2` (`v1beta`) when available to classify the problem into one of five categories (`business`, `academic`, `financial`, `relationship`, `overwhelm`) and score initial pressure/volatility (`0–100`), falling back cleanly to keyword classification.
-  2. Then calls `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) with structured JSON output to personalise `scenarioTitle`, `protagonistName`, `introLine`, `emotionShiftLabel`, and all 10 turn title/description overrides.
+- **Personalisation endpoint (`POST /api/personalise`):** Vercel serverless function running our 3-model pipeline using server-side `GEMINI_API_KEY` (never exposed to the browser):
+  1. **`gemini-embedding-2`** — embeds `problemText` and computes cosine similarity against cached anchor vectors for the 5 categories (`business`, `academic`, `financial`, `relationship`, `overwhelm`).
+  2. **`gemini-decision-2`** (`v1beta`) — calibrates category selection and scores initial pressure/volatility (`0–100`), falling back cleanly to the semantic match or keyword classifier.
+  3. **`gemini-3.5-flash-lite`** (`GEMINI_MODEL`) — returns structured JSON narrative overrides (`scenarioTitle`, `protagonistName`, `introLine`, `emotionShiftLabel`, and all 10 turn title/description pairs).
 - **Wildcard endpoint (`POST /api/wildcard`):** Optional on any turn ("Write your own move"). `gemini-decision-2` scores the custom move into bounded `{ timeDelta, energyDelta, stabilityDelta, progressDelta, outcomeTone }`, and `gemini-3.5-flash-lite` narrates the immediate outcome in one concise sentence.
-- **Deterministic fallback:** If either API call fails, times out (~4 seconds), returns invalid JSON, or is rate-limited, the game silently falls back to local deterministic logic (`Standard scenario` badge) so gameplay never breaks offline.
+- **Deterministic fallback:** If any call fails, times out (~4 seconds), hits its quota cap, or returns invalid JSON, the game silently falls back to local deterministic logic (`Standard scenario` badge) so gameplay never breaks offline.
 - **Safety:** AI never returns executable code, resource names, formulas, therapy, diagnosis, or high-stakes financial/legal/medical advice.
 
 ## Scoring
@@ -34,10 +35,14 @@ All scoring and ending selection happen deterministically in `src/game/engine.ts
 - **Type & build checks:** `npm run typecheck` and `npm run build` run strict TypeScript checking (`strict`, `noUnusedLocals`, `noUnusedParameters`) before bundling.
 - **Manual/E2E verification:** Full 10-turn playthroughs across categories and strategies, plus explicit checks for API timeout/invalid-JSON fallback, resource clamping, delayed echo triggers, and ending variety.
 
-## Free Models Used
-- **Classification & move scoring:** `gemini-decision-2` (`v1beta`, with deterministic fallback if unavailable).
-- **Narrative personalisation & wildcard narration:** `gemini-3.5-flash-lite` (configured via `GEMINI_MODEL` env var).
+## Free Models Used & Rate Caps
+Server-side in-memory caps enforced in `api/_rateLimit.ts` (sliding 60s window for RPM/TPM, UTC day window for RPD; falls back deterministically when hit):
+- **`gemini-decision-2`** (`v1beta` classification & wildcard move scoring): `200 RPM` · `10K RPD` · `50K TPM`
+- **`gemini-embedding-2`** (semantic cosine-similarity category matcher, anchor vectors cached per warm instance): `100 RPM` · `1K RPD` · `30K TPM`
+- **`gemini-3.5-flash-lite`** (`GEMINI_MODEL`, narrative personalisation & wildcard narration): `14 RPM` · `500 RPD` · `250K TPM`
 - **Fallback:** Fully deterministic local templates and wildcard heuristics — zero model calls required to play.
+
+*(Note: in-memory serverless rate limits apply per warm instance; pair with Google AI Studio dashboard quotas for global hard caps.)*
 
 ## Known Limits
 - **Current build (Phase 3):** Gothic Obsidian & Molten Gold title screen, animated day/night pixel scene with emotion/alert speech bubbles & flick easter egg, complete 10-turn deterministic loop (`business`), delayed echoes, hidden tag reveal, emotional journey, 6 ending archetypes, `POST /api/personalise`, and optional `POST /api/wildcard`. Additional scenario templates (`academic`, etc.) and `localStorage` run history land in Phase 4.

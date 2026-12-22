@@ -58,15 +58,15 @@ export function LandingView({ onStart, isLoading = false }: LandingViewProps) {
     <main className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
       <GothicBackdrop />
 
-      <div className="relative z-10 flex w-full max-w-2xl flex-col items-center text-center">
+      <div className="relative z-10 flex w-full max-w-3xl flex-col items-center text-center">
         {/* Eyebrow */}
-        <p className="mb-4 font-pixel text-[9px] uppercase tracking-[0.26em] text-gold/80 sm:text-[10px]">
+        <p className="mb-3 font-pixel text-sm uppercase tracking-[0.26em] text-gold/85 sm:text-base">
           Larpathon · 10-Turn Interactive Simulation
         </p>
 
         {/* Display title */}
-        <h1 className="font-pixel text-3xl tracking-[0.06em] text-silver drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)] sm:text-5xl">
-          ALTER<span className="text-gold">//</span>LIFE
+        <h1 className="font-display text-4xl font-bold tracking-[0.08em] text-silver drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)] sm:text-6xl">
+          ALTER <span className="text-gold">LIFE</span>
         </h1>
 
         {/* Thin molten-gold divider */}
@@ -77,7 +77,7 @@ export function LandingView({ onStart, isLoading = false }: LandingViewProps) {
         </div>
 
         {/* Subtitle */}
-        <p className="mb-8 max-w-md text-sm italic tracking-wide text-silver-dim sm:text-base">
+        <p className="mb-7 max-w-md font-body text-lg italic tracking-wide text-silver-dim sm:text-xl">
           Enter with a problem. Leave with a story.
         </p>
 
@@ -171,11 +171,11 @@ export function LandingView({ onStart, isLoading = false }: LandingViewProps) {
           </div>
 
           {/* Refined molten-gold bordered CTA with crimson-gold hover glow */}
-          <div className="flex flex-col items-center gap-3 pt-3">
+          <div className="flex flex-col items-center gap-2 pt-2">
             <button
               type="submit"
               disabled={isLoading}
-              className="min-h-[48px] w-full cursor-pointer border-2 border-gold bg-abyss/90 px-8 py-3 font-pixel text-[11px] uppercase tracking-[0.12em] text-gold-bright shadow-[0_0_24px_rgba(212,175,90,0.16)] transition duration-300 hover:border-gold-bright hover:bg-crimson/25 hover:text-silver hover:shadow-[0_0_28px_rgba(201,42,53,0.4),0_0_14px_rgba(212,175,90,0.35)] disabled:cursor-wait disabled:opacity-70 sm:w-auto sm:text-xs"
+              className="min-h-[48px] w-full cursor-pointer border-2 border-gold bg-abyss/90 px-9 py-3 font-display text-xs font-bold uppercase tracking-[0.16em] text-gold-bright shadow-[0_0_24px_rgba(212,175,90,0.16)] transition duration-300 hover:border-gold-bright hover:bg-crimson/25 hover:text-silver hover:shadow-[0_0_28px_rgba(201,42,53,0.4),0_0_14px_rgba(212,175,90,0.35)] disabled:cursor-wait disabled:opacity-70 sm:w-auto sm:text-sm"
             >
               {isLoading ? 'Weaving your story...' : 'Begin simulation →'}
             </button>
@@ -184,7 +184,7 @@ export function LandingView({ onStart, isLoading = false }: LandingViewProps) {
               type="button"
               disabled={isLoading}
               onClick={handleQuickDemo}
-              className="cursor-pointer text-[11px] tracking-wider text-silver-dim underline decoration-line/60 underline-offset-4 transition hover:text-gold-bright hover:decoration-gold"
+              className="cursor-pointer py-1 text-[11px] tracking-wider text-silver-dim underline decoration-line/60 underline-offset-4 transition hover:text-gold-bright hover:decoration-gold"
             >
               Skip setup · instant demo
             </button>
