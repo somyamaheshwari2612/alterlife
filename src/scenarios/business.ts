@@ -221,6 +221,13 @@ export const businessScenario: ScenarioTemplate = {
           delta: { time: -12, energy: -14, stability: -6 },
           progressDelta: 11,
           tags: { grind: 1 },
+          delayedEffect: {
+            targetTurn: 7,
+            label: 'Sprint hangover',
+            message:
+              'From Turn 5: The feature marathon caught up with you — lingering fatigue hits.',
+            delta: { energy: -6, stability: -4 },
+          },
         },
         {
           id: 't5-ask-demo',

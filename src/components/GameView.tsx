@@ -81,12 +81,76 @@ function renderActionHints(delta: Partial<Resources>) {
     ));
 }
 
+function getSceneBubble(gameState: GameState): {
+  emoji: string;
+  text: string;
+  isAlert: boolean;
+} {
+  const { time, energy, stability } = gameState.resources;
+  const last = gameState.lastFeedback;
+
+  if (last && last.triggeredEchoes.length > 0) {
+    return { emoji: '🌀', text: 'Earlier echo hit!', isAlert: false };
+  }
+  if (last && last.criticalWarnings.length > 0) {
+    return { emoji: '‼️', text: 'Critical pressure!', isAlert: true };
+  }
+  if (time <= 20) {
+    return { emoji: '⏰', text: 'Clock running out', isAlert: true };
+  }
+  if (energy <= 20) {
+    return { emoji: '🪫', text: 'Running on fumes', isAlert: true };
+  }
+  if (stability <= 20) {
+    return { emoji: '‼️', text: 'Hold steady...', isAlert: true };
+  }
+  if (last) {
+    if (last.progressDelta >= 12) {
+      return { emoji: '✨', text: 'Real momentum!', isAlert: false };
+    }
+    if (last.appliedDelta.energy > 0 || last.appliedDelta.stability >= 6) {
+      return { emoji: '🌿', text: 'Breathing room', isAlert: false };
+    }
+    if (
+      last.appliedDelta.stability < 0 ||
+      last.appliedDelta.energy <= -10
+    ) {
+      return { emoji: '😓', text: 'That took a toll', isAlert: false };
+    }
+    return { emoji: '💭', text: 'Keep moving', isAlert: false };
+  }
+
+  const snippet = gameState.setup.problemText.trim();
+  const shortProblem =
+    snippet.length > 26 ? `${snippet.slice(0, 24).trimEnd()}…` : snippet;
+
+  const emotionEmoji: Record<string, string> = {
+    Restless: '⚡',
+    Overwhelmed: '‼️',
+    Stuck: '🧩',
+    Anxious: '😰',
+    Tired: '😴',
+    Resourceful: '🛠️',
+    Focused: '🎯',
+    Calm: '🌿',
+    Confident: '🔥',
+    Steady: '⚖️',
+  };
+
+  return {
+    emoji: emotionEmoji[gameState.setup.currentEmotion] ?? '💭',
+    text: shortProblem,
+    isAlert: gameState.setup.currentEmotion === 'Overwhelmed',
+  };
+}
+
 export function GameView({
   gameState,
   onChooseAction,
   onBackToStart,
 }: GameViewProps) {
   const event = getCurrentEvent(gameState);
+  const bubble = getSceneBubble(gameState);
   const progressPercent = Math.min(
     100,
     Math.round(
@@ -164,10 +228,23 @@ export function GameView({
               );
             })}
           </div>
-          <div className="text-xs text-silver-dim">
-            {gameState.scenario.objectiveLabel}:{' '}
-            <span className="font-semibold text-gold-bright">
-              {progressPercent}%
+          <div className="flex flex-wrap items-center gap-3 text-xs text-silver-dim">
+            {gameState.pendingEchoes.length > 0 && (
+              <span className="border border-gold/50 bg-gold/10 px-2 py-0.5 font-pixel text-[9px] text-gold-bright">
+                ◎ {gameState.pendingEchoes.length} Echo
+                {gameState.pendingEchoes.length === 1 ? '' : 'es'} Queued
+                {' · '}T
+                {gameState.pendingEchoes
+                  .map((e) => e.targetTurn)
+                  .sort((a, b) => a - b)
+                  .join(', T')}
+              </span>
+            )}
+            <span>
+              {gameState.scenario.objectiveLabel}:{' '}
+              <span className="font-semibold text-gold-bright">
+                {progressPercent}%
+              </span>
             </span>
           </div>
         </div>
@@ -177,6 +254,10 @@ export function GameView({
       <PixelScene
         category={gameState.scenario.category}
         turn={gameState.turn}
+        resources={gameState.resources}
+        bubbleEmoji={bubble.emoji}
+        bubbleText={bubble.text}
+        isAlert={bubble.isAlert}
         subtitle={`Goal: ${gameState.setup.desiredEmotion}`}
       />
 
@@ -203,11 +284,53 @@ export function GameView({
                   OBJ +{gameState.lastFeedback.progressDelta}
                 </span>
               )}
+              {gameState.lastFeedback.queuedEcho && (
+                <span className="border border-teal/70 bg-teal/15 px-2 py-0.5 font-pixel text-[9px] text-teal">
+                  + Echo Queued · Turn{' '}
+                  {gameState.lastFeedback.queuedEcho.targetTurn}
+                </span>
+              )}
             </div>
           </div>
           <p className="text-xs leading-relaxed text-silver">
             {gameState.lastFeedback.outcomeText}
           </p>
+
+          {/* Triggered delayed echo toasts */}
+          {gameState.lastFeedback.triggeredEchoes.length > 0 && (
+            <div className="space-y-1.5 border-t border-teal/40 pt-2">
+              {gameState.lastFeedback.triggeredEchoes.map((echo) => (
+                <div
+                  key={echo.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border border-teal/60 bg-void/80 px-3 py-2"
+                >
+                  <p className="text-xs text-teal">
+                    <span className="mr-1.5 font-pixel text-[9px] uppercase text-gold-bright">
+                      Echo
+                    </span>
+                    {echo.message}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <DeltaPill label="TIME" value={echo.appliedDelta.time} />
+                    <DeltaPill
+                      label="ENERGY"
+                      value={echo.appliedDelta.energy}
+                    />
+                    <DeltaPill
+                      label="STABILITY"
+                      value={echo.appliedDelta.stability}
+                    />
+                    {echo.progressDelta > 0 && (
+                      <span className="border border-gold/60 bg-gold/15 px-2 py-0.5 font-pixel text-[9px] text-gold-bright">
+                        OBJ +{echo.progressDelta}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {gameState.lastFeedback.criticalWarnings.length > 0 && (
             <div className="space-y-1 border-t border-crimson/40 pt-2">
               {gameState.lastFeedback.criticalWarnings.map((warning) => (

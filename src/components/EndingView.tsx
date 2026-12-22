@@ -1,4 +1,4 @@
-import type { GameState } from '../types/game';
+import type { BehaviourTag, GameState } from '../types/game';
 import { buildRunSummary } from '../game/engine';
 
 interface EndingViewProps {
@@ -7,25 +7,54 @@ interface EndingViewProps {
   onNewRun: () => void;
 }
 
+const TONE_CLASSES = {
+  gold: 'border-gold text-gold-bright',
+  crimson: 'border-crimson-bright text-crimson-bright',
+  teal: 'border-teal text-teal',
+  silver: 'border-silver text-silver',
+} as const;
+
+const ALIGNMENT_CLASSES = {
+  closer: 'border-teal/60 bg-teal/15 text-teal',
+  away: 'border-crimson/60 bg-crimson/15 text-crimson-bright',
+  unexpected: 'border-gold/60 bg-gold/15 text-gold-bright',
+} as const;
+
+const TAG_ORDER: BehaviourTag[] = ['grind', 'avoidance', 'boundary', 'risk'];
+
 export function EndingView({
   gameState,
   onReplay,
   onNewRun,
 }: EndingViewProps) {
   const summary = buildRunSummary(gameState);
+  const { emotionalJourney } = summary;
+  const maxTagCount = Math.max(
+    1,
+    ...TAG_ORDER.map((tag) => summary.tagCounts[tag] ?? 0),
+  );
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center px-4 py-8 sm:px-6">
-      <section className="space-y-6 border-2 border-gold bg-abyss p-6 pixel-border-gold">
+      <section
+        className={`space-y-6 border-2 bg-abyss p-6 pixel-border-gold ${
+          TONE_CLASSES[summary.ending.tone].split(' ')[0]
+        }`}
+      >
+        {/* Archetype headline */}
         <div>
           <p className="mb-2 font-pixel text-[10px] uppercase text-gold">
-            {gameState.scenario.title} · Final Summary
+            {gameState.scenario.title} · Ending Archetype
           </p>
-          <h1 className="font-pixel text-xl text-silver sm:text-2xl">
-            {summary.endingTitle}
+          <h1
+            className={`font-pixel text-xl sm:text-2xl ${
+              TONE_CLASSES[summary.ending.tone].split(' ')[1]
+            }`}
+          >
+            {summary.ending.title}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-silver-dim">
-            {summary.endingSummary}
+            {summary.ending.description}
           </p>
         </div>
 
@@ -70,12 +99,123 @@ export function EndingView({
           ))}
         </div>
 
+        {/* Emotional Journey */}
+        <div className="space-y-3 border-2 border-line bg-void/65 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-pixel text-[10px] uppercase text-gold">
+              Emotional Journey
+            </p>
+            <span
+              className={`border px-2 py-0.5 font-pixel text-[9px] uppercase ${
+                ALIGNMENT_CLASSES[emotionalJourney.alignment]
+              }`}
+            >
+              {emotionalJourney.alignmentLabel}
+            </span>
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className="border border-line bg-abyss px-3 py-2">
+              <p className="font-pixel text-[8px] uppercase text-silver-dim">
+                Start
+              </p>
+              <p className="mt-1 text-sm font-semibold text-silver">
+                {emotionalJourney.start}
+              </p>
+            </div>
+            <div className="border border-line bg-abyss px-3 py-2">
+              <p className="font-pixel text-[8px] uppercase text-silver-dim">
+                Turn 5
+              </p>
+              <p className="mt-1 text-sm font-semibold text-gold-bright">
+                {emotionalJourney.midpoint.label}
+              </p>
+            </div>
+            <div className="border border-line bg-abyss px-3 py-2">
+              <p className="font-pixel text-[8px] uppercase text-silver-dim">
+                Finish
+              </p>
+              <p className="mt-1 text-sm font-semibold text-teal">
+                {emotionalJourney.finish.label}
+              </p>
+            </div>
+          </div>
+
+          <p className="text-xs leading-relaxed text-silver-dim">
+            Desired state:{' '}
+            <span className="font-semibold text-silver">
+              {emotionalJourney.desired}
+            </span>
+            . {emotionalJourney.reflection}
+          </p>
+        </div>
+
+        {/* Dominant hidden decision pattern + notable echo */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-2.5 border border-line bg-plum/50 p-4">
+            <p className="font-pixel text-[9px] uppercase text-silver-dim">
+              Dominant Decision Pattern
+            </p>
+            <p className="text-sm font-bold text-gold-bright">
+              {summary.dominantTagLabel}
+            </p>
+            <div className="space-y-1.5 pt-1">
+              {TAG_ORDER.map((tag) => {
+                const count = summary.tagCounts[tag] ?? 0;
+                const width = Math.round((count / maxTagCount) * 100);
+                return (
+                  <div key={tag} className="flex items-center gap-2 text-[11px]">
+                    <span className="w-20 uppercase text-silver-dim">
+                      {tag}
+                    </span>
+                    <div className="h-2 flex-1 border border-line bg-void">
+                      <div
+                        className={`h-full ${
+                          tag === summary.dominantTag
+                            ? 'bg-gold'
+                            : 'bg-silver-dim/60'
+                        }`}
+                        style={{ width: `${width}%` }}
+                      />
+                    </div>
+                    <span className="w-4 text-right text-silver">{count}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2 border border-line bg-plum/50 p-4">
+            <p className="font-pixel text-[9px] uppercase text-silver-dim">
+              Notable Delayed Consequence
+            </p>
+            {summary.notableEcho ? (
+              <>
+                <p className="text-sm font-bold text-teal">
+                  {summary.notableEcho.label} (T
+                  {summary.notableEcho.sourceTurn} → T
+                  {summary.notableEcho.triggeredTurn})
+                </p>
+                <p className="text-xs leading-relaxed text-silver-dim">
+                  {summary.notableEcho.message}
+                </p>
+              </>
+            ) : (
+              <p className="text-xs leading-relaxed text-silver-dim">
+                No delayed echoes fired on this run. Try taking bolder early
+                bets (like Turn 1 outreach or Turn 4 community testing) to see
+                echoes pay off later.
+              </p>
+            )}
+          </div>
+        </div>
+
         {/* Turn recap */}
         <div className="space-y-2">
           <p className="font-pixel text-[10px] uppercase text-silver-dim">
             Decision Log ({summary.history.length} turns)
           </p>
-          <div className="max-h-48 space-y-1.5 overflow-y-auto border border-line bg-void/60 p-3 text-xs">
+          <div className="max-h-40 space-y-1.5 overflow-y-auto border border-line bg-void/60 p-3 text-xs">
             {summary.history.map((item) => (
               <div
                 key={item.turn}

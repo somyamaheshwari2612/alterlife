@@ -11,6 +11,8 @@ export type BehaviourTag = 'grind' | 'avoidance' | 'boundary' | 'risk';
 
 export type AppView = 'landing' | 'game' | 'ending';
 
+export type EmotionAlignment = 'closer' | 'away' | 'unexpected';
+
 export interface Resources {
   time: number;
   energy: number;
@@ -36,6 +38,34 @@ export interface DelayedEffectDefinition {
   message: string;
   delta: ResourceDelta;
   progressDelta?: number;
+}
+
+export interface QueuedEcho {
+  id: string;
+  sourceTurn: number;
+  sourceActionLabel: string;
+  targetTurn: number;
+  label: string;
+  message: string;
+  delta: ResourceDelta;
+  progressDelta: number;
+}
+
+export interface TriggeredEcho {
+  id: string;
+  sourceTurn: number;
+  sourceActionLabel: string;
+  triggeredTurn: number;
+  label: string;
+  message: string;
+  appliedDelta: Resources;
+  progressDelta: number;
+}
+
+export interface EmotionalSnapshot {
+  turn: number;
+  score: number; // 0..100 internal deterministic state score
+  label: string;
 }
 
 export interface ScenarioAction {
@@ -74,6 +104,8 @@ export interface TurnFeedback {
   appliedDelta: Resources;
   progressDelta: number;
   criticalWarnings: string[];
+  queuedEcho: QueuedEcho | null;
+  triggeredEchoes: TriggeredEcho[];
 }
 
 export interface TurnRecord {
@@ -85,6 +117,7 @@ export interface TurnRecord {
   progressDelta: number;
   resourcesAfter: Resources;
   progressAfter: number;
+  emotionScoreAfter: number;
 }
 
 export interface GameState {
@@ -95,20 +128,47 @@ export interface GameState {
   resources: Resources;
   progress: number;
   tags: Record<BehaviourTag, number>;
+  pendingEchoes: QueuedEcho[];
+  triggeredEchoes: TriggeredEcho[];
+  emotionScore: number;
+  startEmotionLabel: string;
+  midpointSnapshot: EmotionalSnapshot | null;
+  endingSnapshot: EmotionalSnapshot | null;
   history: TurnRecord[];
   lastFeedback: TurnFeedback | null;
   criticalTurns: number;
   isStandardScenario: boolean;
 }
 
+export interface EndingArchetype {
+  id: string;
+  title: string;
+  description: string;
+  tone: 'gold' | 'crimson' | 'teal' | 'silver';
+}
+
 export interface RunSummary {
-  endingTitle: string;
-  endingSummary: string;
+  ending: EndingArchetype;
   objectiveLabel: string;
   progress: number;
   intendedProgress: number;
   progressPercent: number;
   finalResources: Resources;
+  dominantTag: BehaviourTag;
+  dominantTagLabel: string;
+  tagCounts: Record<BehaviourTag, number>;
+  emotionalJourney: {
+    start: string;
+    startScore: number;
+    midpoint: EmotionalSnapshot;
+    finish: EmotionalSnapshot;
+    desired: string;
+    alignment: EmotionAlignment;
+    alignmentLabel: string;
+    reflection: string;
+  };
+  notableEcho: TriggeredEcho | null;
+  triggeredEchoes: TriggeredEcho[];
   criticalTurns: number;
   history: TurnRecord[];
 }

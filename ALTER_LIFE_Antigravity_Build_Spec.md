@@ -55,18 +55,15 @@ HUD, event panel, and consequential choice cards.
 
 ## 2. Visual direction
 
--   2D pixel-art aesthetic, dark and atmospheric.
--   Midnight violet / near-black base, molten gold for important
-    opportunities, blood-red for danger, restrained silver highlights.
--   Pixel-art scene as the visual anchor. Use simple layered
-    backgrounds, silhouettes, small props and subtle CSS/pixel
-    animations where practical.
--   Keep the UI legible: resource bars, turn counter, event text, and
-    three action cards.
--   Do not sacrifice readability for pixel styling.
--   Avoid a generic SaaS dashboard appearance.
--   No excessive animations, complex sprite systems, or movement
-    controls.
+### Visual Direction & Strict Color Palette (NO generic purple AI gradients)
+- **Aesthetic:** Gothic indie pixel-art — dark obsidian stone, tarnished gold plaque borders, deep crimson velvet accents, and warm parchment text. Do NOT use neon purple, indigo, or cyan SaaS/cyberpunk gradients.
+- **Background:** `#090708` (warm near-black obsidian)
+- **Panels/Cards:** `#130F10` with `2px solid #8C6A32` (tarnished gold pixel border) and subtle corner notch/shadow.
+- **Primary Accent (Important Actions / Unlocks / Echoes):** `#D4AF5A` (molten gold)
+- **Danger Accent (Low Resources / High Risk / Warnings):** `#9E1B24` (blood-red velvet) with `#C92A35` active glow
+- **Text:** `#E6DCC8` (warm parchment primary), `#9B9286` (warm silver muted)
+- **Typography:** Crisp pixel/serif-display font for headers & ending archetypes + ultra-legible monospace/sans for event text and action descriptions.
+- **Pixel-art scene:** Simple layered 2D silhouettes (gothic arch window, flickering candle/hourglass, floating gold dust/ember particles) using strictly obsidian, antique gold, and deep crimson.
 
 ### Main gameplay layout
 
