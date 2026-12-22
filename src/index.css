@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --color-void: #0b0712;
+  --color-abyss: #120c1f;
+  --color-plum: #1b122e;
+  --color-plum-soft: #261940;
+  --color-line: #342552;
+  --color-silver: #d7d2e6;
+  --color-silver-dim: #978fae;
+  --color-gold: #f5b942;
+  --color-gold-bright: #ffd97d;
+  --color-gold-deep: #b87a14;
+  --color-crimson: #d9434f;
+  --color-crimson-bright: #ff6b78;
+  --color-teal: #4ecdc4;
+
+  --font-pixel: "Press Start 2P", ui-monospace, monospace;
+  --font-body: "Space Grotesk", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: var(--font-body);
+  background-color: var(--color-void);
+  color: var(--color-silver);
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(74, 38, 128, 0.25), transparent 45%),
+    radial-gradient(circle at 85% 15%, rgba(245, 185, 66, 0.08), transparent 40%),
+    var(--color-void);
+}
+
+.pixel-border {
+  box-shadow:
+    0 0 0 2px #0b0712,
+    0 0 0 4px #342552,
+    4px 4px 0 2px rgba(0, 0, 0, 0.55);
+}
+
+.pixel-border-gold {
+  box-shadow:
+    0 0 0 2px #0b0712,
+    0 0 0 4px #f5b942,
+    4px 4px 0 2px rgba(0, 0, 0, 0.65);
+}
+
+.pixel-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+
+.scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 0, 0, 0.16) 2px,
+    rgba(0, 0, 0, 0.16) 4px
+  );
+}
